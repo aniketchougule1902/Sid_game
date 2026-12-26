@@ -68,7 +68,7 @@ void main() {
       expect(tester.takeException(),isNull);
     });
   }
-  testWidgets('Native frames coalesce, cache topology, and resize on rotate',(tester) async {
+  testWidgets('Native frames park behind menus, wake for play and resize on rotate',(tester) async {
     final calls=<MethodCall>[];
     messenger.setMockMethodCallHandler(renderer,(call)async{
       calls.add(call);
@@ -82,11 +82,20 @@ void main() {
     await tester.pumpWidget(MemoryMazeApp(controller:c));
     await tester.pump();
     for(var i=0;i<64;i++){await tester.pump(const Duration(milliseconds:16));}
-    final sent=calls.where((e)=>e.method=='update').map((e)=>(e.arguments as Map)['frame'] as Map).toList();
-    expect(sent.length,inInclusiveRange(25,32));
-    expect(sent.first['cells'],isNotEmpty);
-    expect(sent.first['path'],isNotEmpty);
-    expect(sent.skip(1).every((f)=>!f.containsKey('cells')&&!f.containsKey('path')),true);
+    List<Map> captured() => calls.where((e)=>e.method=='update')
+        .map((e)=>(e.arguments as Map)['frame'] as Map).toList();
+    final menus=captured();
+    expect(menus,hasLength(1),reason:'Opaque art must not drive a hidden GLES scene.');
+    expect(menus.first['cells'],isNotEmpty);
+    expect(menus.first['path'],isNotEmpty);
+    c.startLevel(0);await tester.pump();
+    for(var i=0;i<64;i++){await tester.pump(const Duration(milliseconds:16));}
+    final previews=captured().where((f)=>f['phase']=='preview').toList();
+    expect(previews.length,inInclusiveRange(25,32),reason:'Camera and countdown resume.');
+    expect(previews.every((f)=>!f.containsKey('cells')&&!f.containsKey('path')),true);
+    c.showLobby();await tester.pump();
+    for(var i=0;i<28;i++){await tester.pump(const Duration(milliseconds:16));}
+    expect(captured().where((f)=>f['phase']=='lobby'),hasLength(1));
     tester.view.physicalSize=const Size(844,390);
     await tester.pump();await tester.pump();
     expect(calls.lastWhere((e)=>e.method=='resize').arguments,{'width':844,'height':390});

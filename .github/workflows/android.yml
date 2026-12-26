@@ -28,9 +28,15 @@ jobs:
         run: flutter test
       - name: Build Android APK
         run: flutter build apk --profile --target-platform android-arm64
+      - name: Verify offline review APK, bundled assets and signing
+        run: |
+          bash tool/verify_review_apk.sh build/app/outputs/flutter-apk/app-profile.apk
+          (cd build/app/outputs/flutter-apk && sha256sum app-profile.apk > SHA256SUMS.txt)
       - name: Archive APK
         uses: actions/upload-artifact@v4
         with:
           name: SID-Game-Android-Profile-APK
-          path: build/app/outputs/flutter-apk/app-profile.apk
+          path: |
+            build/app/outputs/flutter-apk/app-profile.apk
+            build/app/outputs/flutter-apk/SHA256SUMS.txt
           if-no-files-found: error

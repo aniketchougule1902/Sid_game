@@ -1,0 +1,38 @@
+name: Native Android device smoke
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  emulator:
+    name: Native Android emulator play and screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare pinned Flutter SDK
+        run: |
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Compile stock app for emulator
+        run: |
+          flutter pub get
+          flutter build apk --profile --target-platform android-x64
+      - name: Install, enter the maze, pause, resume and capture native screens
+        run: bash tool/boot_android_smoke.sh
+      - name: Archive Android frame captures and device diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sid-game-android-emulator-evidence
+          path: build/android-emulator-evidence/
+          if-no-files-found: warn

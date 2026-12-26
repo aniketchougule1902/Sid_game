@@ -38,10 +38,19 @@ class _NativeSceneState extends State<NativeScene> with SingleTickerProviderStat
     _ticker = createTicker(_tick)..start();
   }
 
+  bool get _underOpaquePlate => const {'intro', 'lobby', 'campaign'}.contains(widget.controller.phase);
+
   @override
   void didUpdateWidget(NativeScene oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.retry != widget.retry) unawaited(_restart());
+    // The parent rebuilds on every semantic phase transition. An obscured
+    // surface remains initialized, so entering preview/play needs no rewarm.
+    if (_foreground && !_underOpaquePlate && !_ticker.isActive) {
+      _previous = null;
+      _elapsed = 0;
+      _ticker.start();
+    }
   }
 
   Future<void> _restart() async {
@@ -132,6 +141,16 @@ class _NativeSceneState extends State<NativeScene> with SingleTickerProviderStat
       final maze = c.maze;
       await _renderer.invokeMethod<void>('update', {'frame': full});
       if (gen == _generation && staticChanged) _staticMaze = maze;
+      // A menu needs only one bridge message to park the native GLES worker.
+      // Recheck the current phase after the await; a rapid 'Play' tap must
+      // never leave an active run without simulation ticks.
+      final phase = full['phase'];
+      if (mounted && gen == _generation && (phase == 'intro' || phase == 'lobby') &&
+          _underOpaquePlate && _ticker.isActive) {
+        _ticker.stop();
+        _previous = null;
+        _elapsed = 0;
+      }
     } catch (error) {
       if (gen == _generation && mounted) _fail(error.toString());
     } finally { _busy = false; }

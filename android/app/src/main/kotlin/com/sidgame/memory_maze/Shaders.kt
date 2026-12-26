@@ -65,8 +65,8 @@ internal class Shadow {
     fun close(){glDeleteTextures(1,depth,0);glDeleteFramebuffers(1,fb,0)}
 }
 internal const val DEPTH_V="""#version 300 es
-layout(location=0) in vec3 aPos;uniform mat4 uVP,uModel;
-void main(){gl_Position=uVP*uModel*vec4(aPos,1.0);}
+layout(location=0) in vec3 aPos;layout(location=3) in vec2 aUV;layout(location=4) in float aMat;uniform mat4 uVP,uModel;uniform float uTime;
+void main(){vec3 p=aPos;if(aMat>7.5){float w=aUV.y*aUV.y;p.z+=w*(.12*sin(2.1*uTime+8.*aUV.x+1.9*aUV.y)+.05*sin(3.7*uTime+4.*aUV.y));p.x+=.043*w*sin(1.4*uTime+6.*aUV.y);}gl_Position=uVP*uModel*vec4(p,1.0);}
 """
 internal const val DEPTH_F="""#version 300 es
 precision mediump float;
@@ -75,10 +75,11 @@ void main(){}
 internal const val WORLD_V="""#version 300 es
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNormal;layout(location=2) in vec3 aColor;
 layout(location=3) in vec2 aUV;layout(location=4) in float aMat;
-uniform mat4 uVP,uModel,uShadowVP;
+uniform mat4 uVP,uModel,uShadowVP;uniform float uTime;
 out vec3 wPos,wNormal,col;out vec2 uv;out vec4 lightPos;flat out int material;
 void main(){
- vec4 world=uModel*vec4(aPos,1.); wPos=world.xyz;wNormal=mat3(uModel)*aNormal;col=aColor;uv=aUV;
+ vec3 pp=aPos,nn=aNormal;if(aMat>7.5){float w=aUV.y*aUV.y;float angle=2.1*uTime+8.*aUV.x+1.9*aUV.y;pp.z+=w*(.12*sin(angle)+.05*sin(3.7*uTime+4.*aUV.y));pp.x+=.043*w*sin(1.4*uTime+6.*aUV.y);nn=normalize(vec3(-1.42*w*cos(angle),.1*w,1.));}
+ vec4 world=uModel*vec4(pp,1.); wPos=world.xyz;wNormal=mat3(uModel)*nn;col=aColor;uv=aUV;
  material=int(aMat+.5);lightPos=uShadowVP*world;gl_Position=uVP*world;
 }
 """
@@ -87,7 +88,7 @@ precision highp float;precision highp sampler2DArray;
 in vec3 wPos,wNormal,col;in vec2 uv;in vec4 lightPos;flat in int material;
 out vec4 frag;
 uniform sampler2DArray uAlbedo,uNormal,uRough;uniform sampler2D uShadow;
-uniform vec3 uEye,uSky,uSun,uHero;uniform float uTime,uOverview;
+uniform vec3 uEye,uSky,uSun,uHero,uAfter;uniform float uTime,uOverview,uRealm,uAge;
 const vec3 L=vec3(-.436436,.872872,-.218218);
 float pcf(vec3 n){
  vec3 uvw=(lightPos.xyz/lightPos.w)*.5+.5;
@@ -117,12 +118,27 @@ void main(){
   rough=clamp(texture(uRough,vec3(uv,float(material))).r,.19,.97);
   metal=material==2?.76:(material==5?.25:.025);
  }
+ // Salt rubbed into metal edges, moisture pooled on upward-facing paving, soft sediment in seams.
+ float floorSurface=smoothstep(.72,.95,n.y)*(1.-smoothstep(.08,.38,abs(wPos.y)));
+ if(material==0 && uOverview<.5){
+   float quarry=sin(wPos.x*1.9+wPos.z*.58)*sin(wPos.z*.94-wPos.x*.37)+.27*sin(wPos.x*5.21+wPos.z*2.28);
+   float damp=smoothstep(.11,.72,quarry)*floorSurface*(uRealm<.5?.89:(uRealm<1.5?.62:.18));
+   base*=1.-.37*damp;rough=mix(rough,.16,damp);metal+=damp*.13;
+ }
+ if(material==8){
+   if(!gl_FrontFacing)n=-n;float stripe=1.-smoothstep(.014,.029,abs(abs(uv.x-.5)-.36));
+   float lozenge=abs(uv.x-.5)*2.9+abs(uv.y-.43)*3.8;
+   float pattern=1.-smoothstep(.036,.075,abs(lozenge-.76));
+   base=mix(col,vec3(.91,.69,.36),max(stripe,pattern)*.85);
+   base*=.61+.36*texture(uAlbedo,vec3(uv*vec2(1.4,3.),4.)).r;rough=.90;metal=.004;
+ }
+ if(material==2){float edge=pow(1.-max(dot(n,v),0.),2.);base*=.86+edge*.29;}
  vec3 h=normalize(v+L);float nv=max(dot(n,v),.005),nl=max(dot(n,L),0.),nh=max(dot(n,h),0.),hv=max(dot(h,v),0.);
  float aa=pow(rough,4.);float d=aa/(3.14159*pow(nh*nh*(aa-1.)+1.,2.)+.0002);
  float k=(rough+1.)*(rough+1.)*.125;float g=(nv/(nv*(1.-k)+k))*(nl/(nl*(1.-k)+k));
  vec3 f0=mix(vec3(.043),base,metal);vec3 F=f0+(1.-f0)*pow(1.-hv,5.);
  vec3 spec=d*g*F/max(4.*nv*nl,.001);
- float sh=mix(pcf(n),1.,uOverview);
+ float sh=uOverview>.5?1.:pcf(n);
  vec3 ambient=mix(vec3(.065,.079,.088),uSky*.86+vec3(.12),n.y*.5+.5);
  float ao=.76+.24*smoothstep(-2.,1.3,wPos.y);
  vec3 c=base*ambient*ao+(base*(1.-metal)*.68+spec)*uSun*nl*(.06+sh*.94);
@@ -135,10 +151,23 @@ void main(){
  float td=length(toTorch);
  c+=base*vec3(1.,.54,.18)*(.83+.17*sin(uTime*3.4+floor(wPos.x*.07)))/(1.+.57*td*td);
  if(material==7)c=col*(2.35+.13*sin(uTime*2.+wPos.y*2.));
- if(material==5)c+=base*.26;
+ if(material==5){float fres=pow(1.-nv,2.);c+=base*(.18+.9*fres)+uSky*vec3(.11,.20,.29)*fres;}
+ // Thin, expanding afterimage printed on the stone only after a completed traversal.
+ if(uAge<1.8 && uOverview<.5 && abs(uAfter.y)>.5){
+   float rr=length(wPos.xz-uAfter.xz);float x=rr-.22-uAge*3.15;
+   float band=exp(-65.*x*x)*(1.-smoothstep(.3,1.8,uAge))*floorSurface;
+   c+=(uAfter.y>0.?vec3(.19,.76,.57):vec3(.94,.27,.08))*band*.95;
+ }
+ // Consistent bounced fill beneath heroic silhouettes, with a little sky on wetted surfaces.
+ c+=floorSurface*uSky*(1.-rough)*(1.-rough)*(.19+.46*pow(1.-nv,2.));
  float dist=length(uEye-wPos);
  float fog=(1.-exp(-dist*mix(.012,.00065,uOverview)))*.68;
- c=mix(c,uSky*.69,fog);frag=vec4(pow(tone(c),vec3(.4545)),1.);
+ c=mix(c,uSky*.69,fog);
+ // Print-like split tone keeps warm metal and cool stone distinguishable on a small display.
+ vec3 film=pow(tone(max(c,vec3(.0001))),vec3(.4545));
+ float weight=.5+.5*(1.-uOverview);float lum=dot(film,vec3(.2126,.7152,.0722));
+ film=mix(vec3(lum),film,1.05);film+=weight*vec3(-.006,.003,.009)*(1.-lum);
+ frag=vec4(clamp(film,0.,1.),1.);
 }
 """
 internal const val SKY_V="""#version 300 es
@@ -147,7 +176,7 @@ void main(){vec2 a=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));p=a*2.-1
 """
 internal const val SKY_F="""#version 300 es
 precision highp float;
-in vec2 p;out vec4 frag;uniform mat4 uInv;uniform vec3 uEye,uSky,uSun;uniform float uTime,uOverview;
+in vec2 p;out vec4 frag;uniform mat4 uInv;uniform vec3 uEye,uSky,uSun;uniform float uTime,uOverview,uRealm;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 s){return noise(s)*.54+noise(s*2.07)*.28+noise(s*4.19)*.13+noise(s*8.4)*.05;}
@@ -162,6 +191,19 @@ void main(){
   float ridge=fbm(vec2(az*9.,4.))*.23-.055;sky=mix(sky,uSky*.62,(1.-smoothstep(ridge-.002,ridge+.006,y)));
   float nearR=fbm(vec2(az*13.+4.,2.))*.21-.17;sky=mix(sky,uSky*.33,(1.-smoothstep(nearR-.002,nearR+.004,y)));
  }
+ // Distant cloud ocean is anchored to the world rather than to screen coordinates.
+ if(y<-.015 && uOverview<.5){
+   vec2 at=uEye.xz+ray.xz*min(210.,(-12.-uEye.y)/min(ray.y,-.035));
+   float ribbons=fbm(at*vec2(.049,.024)+vec2(.016*uTime,.003*uTime));
+   float banks=smoothstep(.26,.79,ribbons);
+   vec3 bounce=mix(uSky*.40,uSky*.97+uSun*.055,banks);
+   sky=mix(sky,bounce,.42*(1.-smoothstep(-.48,-.015,y)));
+ }
+ if(uRealm>0.5 && uRealm<1.5 && y>.07 && uOverview<.5){
+   vec2 atlas=vec2(az*108.,y*144.);vec2 cell=floor(atlas);
+   float star=step(.987,hash(cell))*exp(-35.*dot(fract(atlas)-.5,fract(atlas)-.5));
+   sky+=vec3(.42,.55,.78)*star*smoothstep(.07,.25,y);
+ }
  float mist=fbm(ray.xz*4.+uEye.xz*.018+vec2(uTime*.006,0.));
  sky=mix(sky,uSky*(.37+.42*mist),(1.-smoothstep(-.70,-.05,y)));
  sky=mix(sky,uSky*.37+.12*vec3(mist),uOverview*.68);
@@ -171,14 +213,25 @@ void main(){
 
 internal const val GLOW_V="""#version 300 es
 layout(location=0) in vec3 anchor;layout(location=1) in vec3 tint;layout(location=2) in vec3 prop;
-uniform mat4 uVP;uniform float uHeight,uTime;out vec3 color;out float strength;flat out int kind;
+uniform mat4 uVP;uniform float uHeight,uTime,uGateAge;uniform vec3 uGate;out vec3 color;out float strength;flat out int kind;
 void main(){
  vec3 pos=anchor;kind=int(prop.z+.5);
  if(kind==1){pos+=vec3(sin(uTime*.38+anchor.x)*.26,sin(uTime*.52+anchor.z)*.32,cos(uTime*.32+anchor.y)*.24);}
+ if(kind==2){float age=fract(uTime*.46+anchor.x*.139+anchor.z*.793);pos.y+=age*1.38;pos.xz+=vec2(sin(5.*age+anchor.z),cos(4.*age+anchor.x))*.15;}
+ if(kind==3){pos.xz+=vec2(sin(uTime*.17+anchor.x)*.65,cos(uTime*.13+anchor.z)*.35);}
  if(kind==0){pos.y+=sin(uTime*3.5+pos.x)*.035;}
  gl_Position=uVP*vec4(pos,1.);
  gl_PointSize=clamp(prop.x*uHeight/max(.1,gl_Position.w),2.,144.);
- color=tint;strength=prop.y*(kind==0?.88+.12*sin(uTime*5.1+pos.z):.58+.42*sin(uTime*.8+pos.x));
+ color=tint;
+ if(kind==4){
+   bool nearGate=distance(anchor.xz,uGate.xz)<1.48 && abs(uGate.y)>.5 && uGateAge<1.07;
+   float front=clamp(3.55*uGateAge,0.,2.83);
+   strength=nearGate?prop.y*exp(-2.8*abs(anchor.y-front))*(1.-smoothstep(.50,1.07,uGateAge)):0.;
+   color=uGate.y<0.?vec3(1.,.27,.095):vec3(.47,.98,.76);
+   if(strength<.002)gl_Position=vec4(3.,3.,3.,1.);
+ }else if(kind==2)strength=prop.y*(1.-fract(uTime*.46+anchor.x*.139+anchor.z*.793));
+ else if(kind==3)strength=prop.y*(.70+.23*sin(uTime*.52+anchor.z));
+ else strength=prop.y*(kind==0?.88+.12*sin(uTime*5.1+pos.z):.58+.42*sin(uTime*.8+pos.x));
 }
 """
 internal const val GLOW_F="""#version 300 es
@@ -186,6 +239,7 @@ precision mediump float;
 in vec3 color;in float strength;flat in int kind;out vec4 frag;
 void main(){
  vec2 v=gl_PointCoord*2.-1.;float d=dot(v,v);if(d>1.)discard;
+ if(kind==3){vec2 h=v*vec2(.93,2.66);float haze=exp(-2.9*dot(h,h))*(1.-smoothstep(.45,1.,d));frag=vec4(color*strength*haze,0.);return;}
  float light=kind==0?exp(-4.6*d)*(1.-smoothstep(.48,1.,d)):exp(-6.5*d)*(1.-d);
  frag=vec4(color*strength*light,0.);
 }
@@ -196,3 +250,4 @@ internal class Motes(data:FloatArray){
  fun draw(){glBindBuffer(GL_ARRAY_BUFFER,id[0]);for(i in 0..2){glEnableVertexAttribArray(i);glVertexAttribPointer(i,3,GL_FLOAT,false,36,i*12)};glDisableVertexAttribArray(3);glDisableVertexAttribArray(4);glDrawArrays(GL_POINTS,0,count)}
  fun close(){glDeleteBuffers(1,id,0)}
 }
+

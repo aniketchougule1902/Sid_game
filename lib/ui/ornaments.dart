@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'astrolabe.dart';
 
 const gold = Color(0xffe4ca8a);
 const bone = Color(0xfff2eee1);
@@ -10,7 +11,7 @@ const realmColors = [Color(0xffa3dbbe), Color(0xffc9b8eb), Color(0xfff2b28c)];
 const numerals = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 
 TextStyle lettering({double size=10, Color color=gold, double spacing=2.2}) =>
-    TextStyle(fontSize:size, letterSpacing:spacing, fontWeight:FontWeight.w700,
+    TextStyle(fontFamily:'monospace',fontSize:size, letterSpacing:spacing, fontWeight:FontWeight.w700,
         color:color, height:1.3, shadows:const [Shadow(color:Colors.black,blurRadius:5)]);
 TextStyle display(double size,{Color color=bone}) => TextStyle(fontFamily:'serif',
     fontSize:size, color:color, fontWeight:FontWeight.w500, height:1.03,
@@ -63,16 +64,18 @@ class _RulePainter extends CustomPainter {
   @override bool shouldRepaint(_RulePainter old)=>old.color!=color;
 }
 
+String? gameControlId(String s)=>switch(s.toLowerCase()){'skip intro'=>'mm_skip_intro','enter the maze'||'continue journey'=>'mm_begin','pause game'=>'mm_pause','resume'=>'mm_resume','i’m ready'||'begin run'=>'mm_skip_preview',_=>null};
+
 class SigilButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback? onPressed;
   const SigilButton(this.label,this.icon,this.onPressed,{super.key});
-  @override Widget build(BuildContext context) => Semantics(button:true,label:label,
+  @override Widget build(BuildContext context) => Semantics(identifier:gameControlId(label),container:true,button:true,label:label,
     child:Tooltip(message:label,excludeFromSemantics:true,
       child:Material(color:const Color(0xa1151b1d),shape:const CircleBorder(side:BorderSide(color:Color(0x667c8374),width:.8)),
         child:InkWell(customBorder:const CircleBorder(),onTap:onPressed,
-            child:SizedBox.square(dimension:48,child:Icon(icon,color:bone,size:21))))));
+            child:SizedBox.square(dimension:48,child:CustomPaint(painter:label=='Pause game'?const InstrumentBezel():null,child:Icon(icon,color:bone,size:21)))))));
 }
 
 class SealAction extends StatelessWidget {
@@ -83,7 +86,7 @@ class SealAction extends StatelessWidget {
   @override Widget build(BuildContext context) {
     const shape=BeveledRectangleBorder(borderRadius:BorderRadius.only(
       topLeft:Radius.circular(8),bottomRight:Radius.circular(8)));
-    return Semantics(button:true,enabled:onPressed!=null,child:Material(
+    return Semantics(identifier:gameControlId(label),container:true,button:true,enabled:onPressed!=null,child:Material(
       color:onPressed==null ? const Color(0xff64665b):gold,shape:shape,clipBehavior:Clip.antiAlias,
       child:InkWell(onTap:onPressed,child:ConstrainedBox(constraints:const BoxConstraints(minHeight:52),
         child:Padding(padding:const EdgeInsets.symmetric(horizontal:22,vertical:12),child:Row(mainAxisSize:MainAxisSize.min,children:[
@@ -98,13 +101,13 @@ class GhostAction extends StatelessWidget {
   final VoidCallback onPressed;
   final IconData? icon;
   const GhostAction(this.label,this.onPressed,{super.key,this.icon});
-  @override Widget build(BuildContext context)=>TextButton(
+  @override Widget build(BuildContext context)=>Semantics(identifier:gameControlId(label),container:true,child:TextButton(
     style:TextButton.styleFrom(foregroundColor:bone,minimumSize:const Size(48,48),
         padding:const EdgeInsets.symmetric(horizontal:8),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(5))),
     onPressed:onPressed,child:Row(mainAxisSize:MainAxisSize.min,children:[
       if(icon!=null)...[Icon(icon,size:18),const SizedBox(width:8)],
       Flexible(child:Text(label,style:const TextStyle(letterSpacing:.5,fontSize:14,fontWeight:FontWeight.w500)))
-    ]));
+    ])));
 }
 
 class SceneScrim extends StatelessWidget {
@@ -129,3 +132,4 @@ class StarMarks extends StatelessWidget {
           border:Border.all(color:i<count ? gold : const Color(0xff777f72),width:.9),
           color:i<count ? gold : Colors.transparent))))))));
 }
+

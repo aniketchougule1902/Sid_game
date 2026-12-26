@@ -14,10 +14,12 @@ import io.flutter.view.TextureRegistry
 import java.util.concurrent.atomic.AtomicReference
 
 class MainActivity : FlutterActivity() {
+    private var archiveAudio: ArchiveAudio? = null
     private var worker: TempleRenderThread? = null
     private var channel: MethodChannel? = null
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        archiveAudio = ArchiveAudio(this, flutterEngine.dartExecutor.binaryMessenger)
         val main = Handler(Looper.getMainLooper())
         val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sidgame/renderer")
         channel = ch
@@ -46,9 +48,10 @@ class MainActivity : FlutterActivity() {
             }
         }
     }
-    override fun onPause(){worker?.suspended=true;super.onPause()}
-    override fun onResume(){super.onResume();worker?.suspended=false}
+    override fun onPause(){archiveAudio?.foreground(false);worker?.suspended=true;super.onPause()}
+    override fun onResume(){super.onResume();archiveAudio?.foreground(true);worker?.suspended=false}
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        archiveAudio?.close(); archiveAudio=null
         channel?.setMethodCallHandler(null); channel=null; worker?.close();worker=null
         super.cleanUpFlutterEngine(flutterEngine)
     }
@@ -100,8 +103,16 @@ private class TempleRenderThread(
                 val tick=System.nanoTime()
                 if(suspended){SystemClock.sleep(75);last=System.nanoTime();continue}
                 if(dimensions.get()!=requested){requested=dimensions.get();actual=applySize(requested)}
+                val f=frame.get()
+                // Flutter draws opaque cinematic art on these screens. Keep the
+                // initialized EGL context and static graph, not an invisible
+                // full-resolution shadow/scene pass at 60 fps. Empty is the
+                // brief interval between initialize() and the first state.
+                if(f.isEmpty() || f["phase"]=="intro" || f["phase"]=="lobby"){
+                    SystemClock.sleep(24);last=System.nanoTime();continue
+                }
                 val dt=((tick-last)/1e9f).coerceIn(0f,.075f);last=tick
-                val f=frame.get();if(f["paused"]!=true)t+=dt
+                if(f["paused"]!=true)t+=dt
                 scene.draw(f,actual.first,actual.second,t,dt)
                 if(!EGL14.eglSwapBuffers(d,s) && alive) error("Android graphics surface lost (${EGL14.eglGetError()})")
                 val idle=f["paused"]==true

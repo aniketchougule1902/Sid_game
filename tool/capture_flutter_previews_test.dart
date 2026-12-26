@@ -50,8 +50,9 @@ void main(){
     await tester.pumpWidget(const MaterialApp(home:Scaffold(body:SizedBox.shrink())));
     await tester.runAsync(() async{
       final ctx=tester.element(find.byType(Scaffold));
-      await precacheImage(const AssetImage('assets/art/intro.png'),ctx);
-      if(ctx.mounted) await precacheImage(const AssetImage('assets/art/lobby.png'),ctx);
+      for(final name in ['bell_intro.webp','bell_lobby.webp','act_1.webp','act_2.webp','act_3.webp']){
+        if(ctx.mounted) await precacheImage(AssetImage('assets/art/$name'),ctx);
+      }
     });
     await tester.pumpWidget(RepaintBoundary(key:root,child:MemoryMazeApp(controller:c)));
     await tester.pump(const Duration(milliseconds:1300));
@@ -69,6 +70,14 @@ void main(){
     await tester.tap(find.text('Skip intro'));await tester.pump();
     await tester.pump(const Duration(milliseconds:215));
     await save('lobby-cinematic-flutter');
+    await tester.tap(find.text('Chambers'));await tester.pump();await tester.pump(const Duration(milliseconds:700));
+    await save('atlas-flutter');
+    c.showLobby();await tester.pump();await tester.pump(const Duration(milliseconds:500));
+    await tester.tap(find.text('Archive'));await tester.pump();await tester.pump(const Duration(milliseconds:350));
+    await save('archive-flutter');
+    await tester.tap(find.byTooltip('Back'));await tester.pump();
+    await tester.tap(find.byTooltip('Settings'));await tester.pump();await tester.pump(const Duration(milliseconds:350));
+    await save('settings-flutter');
     // A real offscreen GLES frame can be supplied as the visual layer because
     // flutter_tester lacks Android's TextureRegistry. Do not substitute artwork.
     final frame=opt['SID_GAMEPLAY_FRAME'];

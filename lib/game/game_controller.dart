@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'maze_engine.dart';
+import 'campaign_story.dart';
 
 export 'maze_engine.dart';
+export 'campaign_story.dart';
 
 typedef _Pos = math.Point<double>;
 
@@ -26,6 +28,7 @@ class _Journey {
   final path = <_Pos>[];
   final cumulative = <double>[0.0];
   double elapsed = 0.0;
+  bool crossed = false;
   double get progress => (elapsed/duration).clamp(0.0,1.0);
 
   // Sample a polyline at arc length, not separate snapped room transforms.
@@ -70,6 +73,31 @@ class GameController extends ChangeNotifier {
   double _time = 0.0, _remaining = 0.0;
   double _x = 0.0, _z = 0.0, _heading = 0.0, _joyX = 0.0, _joyZ = 0.0;
   _Journey? _travel;
+  final List<int> _knots = <int>[];
+  /// Three optional directional signs the player inscribes during preview.
+  /// These are personal notes, never compared against the route or persisted.
+  static const int knotLimit = 3;
+  List<int> get knots => List<int>.unmodifiable(_knots);
+  int? get currentKnot =>
+      _phase == 'play' && step < _knots.length ? _knots[step] : null;
+  bool get canTieKnot =>
+      _phase == 'preview' && !_frozen && _knots.length < knotLimit;
+  void tieKnot(int direction) {
+    if (!canTieKnot || direction < 0 || direction > 3) return;
+    _knots.add(direction);
+    _changed();
+  }
+  void undoKnot() {
+    if (_phase != 'preview' || _frozen || _knots.isEmpty) return;
+    _knots.removeLast();
+    _changed();
+  }
+
+  ChapterRecord get story => campaignStory[current];
+  /// Derived from the existing v1 medal record: old saves recover their
+  /// earned memories automatically; replaying cannot duplicate a record.
+  List<ChapterRecord> get archive => List<ChapterRecord>.unmodifiable(
+      campaignStory.where((record) => _save.stars[record.index] > 0));
 
   String get phase => _phase;
   GameLevel get level => _maze.level;
@@ -89,6 +117,8 @@ class GameController extends ChangeNotifier {
   int get totalStars => _save.stars.fold(0,(a,b) => a+b);
   bool get isPaused => _frozen;
   bool get isTraveling => _travel != null;
+  /// No rejection feedback before the explorer physically passes the arch.
+  bool get gateRejected => _travel?.wrong == true && _travel!.crossed;
   double get previewRemaining => _remaining;
   double get previewTotal => level.seconds.toDouble();
   String get feedback => _feedback;
@@ -138,6 +168,7 @@ class GameController extends ChangeNotifier {
   void _resetRun(int index) {
     if (index != current) _maze = _campaignMaze(index);
     _run = RunState(maze);
+    _knots.clear();
     _travel = null;
     _frozen = false;
     _remaining = previewTotal;
@@ -268,6 +299,20 @@ class GameController extends ChangeNotifier {
       _x = p.x; _z = p.y;
       _turn(yaw,dt);
       _walking = true;
+      if (!travel.crossed) {
+        final origin = _center(travel.fromId);
+        final axial = (_x - origin.x) * dirX[travel.dir] +
+            (_z - origin.y) * dirZ[travel.dir];
+        // Keep the cue anchored to the model, even for a joystick start near
+        // a gate or a long rollback whose duration is different.
+        if (axial >= 4.04) {
+          travel.crossed = true;
+          if (travel.wrong) {
+            _feedback = 'Dead end. Returning along your thread.';
+            _changed();
+          }
+        }
+      }
       if (travel.progress >= 1) {
         _run = travel.next;
         _placeAt(activeCell);
@@ -313,7 +358,8 @@ class GameController extends ChangeNotifier {
       'endId':maze.endId,'hero':{'x':_x,'z':_z,'heading':_heading,
           'walking':!_frozen && _walking},
       'travel':travel == null ? null : {'fromId':travel.fromId,'toId':travel.toId,
-        'dir':travel.dir,'kind':travel.wrong ? 'wrong' : 'correct','progress':travel.progress},
+        'dir':travel.dir,'kind':travel.wrong ? 'wrong' : 'correct',
+        'crossed':travel.crossed,'progress':travel.progress},
       'time':_time,'paused':isPaused,'reducedMotion':reducedMotion,
     };
   }

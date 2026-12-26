@@ -1,41 +1,43 @@
 # SID Game — Memory Maze: The Lost Gate
 
-A native Android memory-adventure written in Flutter and Kotlin. There is no browser, WebView, HTML runtime, or server requirement. Flutter provides the intro, lobby, campaign selection and touch HUD; the game image is a native OpenGL ES 3 surface rendered by the Android GPU and presented as a Flutter texture.
+A native Android memory adventure made with Flutter and Kotlin. No browser, WebView, server, or online asset download. Flutter handles the interface and controls; the game's 3D exploration runs on an Android OpenGL ES 3 texture.
 
-## Gameplay
+## A city without its warning bell
 
-- Memorize the entire maze for a limited time, then explore without seeing future choices.
-- Move using the virtual thumbstick or choose a gate. The explorer physically walks through the arch and across the bridge while the camera follows. The score and gate count change only on arrival.
-- A wrong gate leads to a dead end and a return along the checkpoint path. Three lives, checkpoints every three successful gates, a 12-level campaign, stars and saved progress.
-- Intro, lobby, three campaign realms, settings, preview, pause, results and replay. Reduced motion, study and sound preferences are local to the device.
+Floodwater is rising. Ori, a young keeper, must retrace twelve forgotten crossings and bring the warning bell's sound back to the city. The campaign unfolds in three acts: **The Hollow Bell**, **A Hand on the Rope**, and **The Last Ferry**.
 
-## Graphics
+- Read each mission, memorize the maze, then navigate the unseen route.
+- Tie up to three optional player-authored direction notes during the preview. They do not reveal the solution.
+- Walk with the virtual stick or select a gate for an animated crossing with a following camera. Crossings and their consequences are tied to character movement, not a teleport.
+- Wrong doors cost a life and trigger a checkpoint return. Earn stars and twelve unique story imprints in your archive.
+- Cinematic title, lobby, chapter atlas, mission briefing, study mode, HUD, pause, settings, results and replay. Reduced motion and independent music/effects mixes are saved locally.
 
-Native GLSL materials use custom albedo, normal and roughness textures created for the project. Original glTF geometry, animated hero and custom architecture are bundled locally. The cinematic intro art, procedural texture sources and gameplay art are distinct; title illustrations are not screenshots of gameplay. Actual image quality and performance depend on the Android GPU.
+## Art & audio
 
-## Development
+The redesigned HUD follows the original Gemini Neon High concept board: an engraved-brass astrolabe timer, jade life lenses, dotted memory chart, milled joystick and gate seal. The original cinematic key art is used in menus and is separate from real gameplay footage. The runtime uses custom glTF character/architecture assets, normal/roughness/color texture maps, GLSL lighting, fog, animated bell and observatory structures, VFX and continuous camera movement. The soundtrack and short game cues are original offline assets; see the audio credit/source files for details. Graphics performance depends on the Android GPU.
 
-Requirements: Flutter stable, Java 21, Android SDK (API 36), and Android device compatible with OpenGL ES 3.0. No web target is generated.
+## Android build
+
+Requirements: Flutter stable 3.50.4, Java 21, Android SDK API 36, OpenGL ES 3.0 compatible Android handset (Android 7+).
 
 ```sh
 flutter pub get
 flutter test
 flutter build apk --profile --target-platform android-arm64
+bash tool/verify_review_apk.sh build/app/outputs/flutter-apk/app-profile.apk
 ```
 
-The profile build is intended for Android sideload testing. It is signed with a test/debug certificate, not a production release key. For production/Play distribution, create your own app signing keys and follow the Android/Flutter release signing workflow. Never commit credentials, keys, local SDK paths or untracked build products.
+[Android Actions](https://github.com/aniketchougule1902/Sid_game/actions) builds and checks an ARM64 sideloadable profile APK and archives its checksum. A separate emulator workflow exercises the Android app and collects screen evidence. Check the run's actual conclusion before treating a build as verified. The profile APK is test/debug signed, not production/Play Store signed. A new CI signing certificate might prevent installation over an older test build; uninstalling an older app may erase local progress. Never commit signing keys or credentials.
 
-The Flutter state and screens live in `lib/`. `android/app/src/main/kotlin/com/sidgame/memory_maze/` contains the native EGL/GLES rendering surface, mesh generation, GLB loading & animation and shader/material code. `assets/` contains original artwork and on-device materials, shaders' source texture generation and models. `test/` contains campaign and UI regression tests.
+The previous 1.0 build remains available for comparison: [prior GitHub Actions artifact](https://github.com/aniketchougule1902/Sid_game/actions/runs/51933522915/artifacts/17907040716). It is not the new 2.0 build.
 
-## Verified Android build
+## Project map
 
-- Source build: `dcc4814bdf0a1362f281b2cf5a87cf4f7c356625`
-- [Passing GitHub Actions run](https://github.com/aniketchougule1902/Sid_game/actions/runs/51933522915) and [ARM64 profile APK artifact](https://github.com/aniketchougule1902/Sid_game/actions/runs/51933522915/artifacts/17907040716)
-- APK SHA-256: `e288ae49ffcc2d4054eaa8b74da2ac3eba75a626300221a7ebd5c35f34284daa`
-- Android APK signature, package identity, OpenGL ES 3.0 requirement, ARM64 engine/application and exact bundled assets were inspected after the build. Device runtime and performance still require an actual Android handset.
-
-Run `tool/verify_review_apk.sh path/to/app-profile.apk` with the Android SDK available to repeat the APK checks.
+- `lib/`: Flutter application, narrative, saved campaign state, UI and audio bridge.
+- `android/app/src/main/kotlin/com/sidgame/memory_maze/`: native EGL/GLES rendering, geometry, material shader, character animation and Android audio.
+- `assets/`: bundled original menu illustrations, 3D assets and PBR textures.
+- `test/` and `tool/`: campaign and widget regressions, build verification and emulator smoke test.
 
 ## Privacy
 
-The game is offline-first: there is no login, advertising SDK, analytics SDK or external asset download at runtime. Game progress and preferences are kept on the device.
+There is no login, advertising SDK, analytics SDK, or external asset download at runtime. Game progress, preferences and local sound levels remain on the device.
