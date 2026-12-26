@@ -20,7 +20,7 @@ void milledRim(Canvas c,Offset o,double r,{bool active=true}){
   for(int i=0;i<48;i++){
     final a=_tau*i/48, v=Offset(math.cos(a),math.sin(a));
     p.color=(i%4==0?brassLight:brass).withAlpha(active?(i%4==0?210:127):62);
-    c.drawLine(o+v*r*.89,o+v*r*(i%4==0?.78:.85),p);
+    c.drawLine(o+v*r*.89,o+v*r*(i % 4 == 0 ? 0.78 : 0.85),p);
   }
 }
 
