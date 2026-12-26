@@ -75,7 +75,7 @@ class SigilButton extends StatelessWidget {
     child:Tooltip(message:label,excludeFromSemantics:true,
       child:Material(color:const Color(0xa1151b1d),shape:const CircleBorder(side:BorderSide(color:Color(0x667c8374),width:.8)),
         child:InkWell(customBorder:const CircleBorder(),onTap:onPressed,
-            child:SizedBox.square(dimension:48,child:CustomPaint(painter:label=='Pause game'?const InstrumentBezel():null,child:Icon(icon,color:bone,size:21)))))));
+            child:SizedBox.square(dimension:48,child:CustomPaint(painter:label=='Pause game'?(MediaQuery.sizeOf(context).width>MediaQuery.sizeOf(context).height*1.18?const RelicBezel():const InstrumentBezel()):null,child:Icon(icon,color:bone,size:21)))))));
 }
 
 class SealAction extends StatelessWidget {
@@ -84,14 +84,15 @@ class SealAction extends StatelessWidget {
   final IconData icon;
   const SealAction(this.label,this.onPressed,{super.key,this.icon=Icons.chevron_right_rounded});
   @override Widget build(BuildContext context) {
-    const shape=BeveledRectangleBorder(borderRadius:BorderRadius.only(
+    final wide=MediaQuery.sizeOf(context).width>MediaQuery.sizeOf(context).height*1.18;
+    final shape=BeveledRectangleBorder(side:wide?const BorderSide(color:brassLight,width:1.2):BorderSide.none,borderRadius:const BorderRadius.only(
       topLeft:Radius.circular(8),bottomRight:Radius.circular(8)));
     return Semantics(identifier:gameControlId(label),container:true,button:true,enabled:onPressed!=null,child:Material(
-      color:onPressed==null ? const Color(0xff64665b):gold,shape:shape,clipBehavior:Clip.antiAlias,
+      color:onPressed==null ? const Color(0xff64665b):(wide?jadeDark:gold),shape:shape,clipBehavior:Clip.antiAlias,
       child:InkWell(onTap:onPressed,child:ConstrainedBox(constraints:const BoxConstraints(minHeight:52),
         child:Padding(padding:const EdgeInsets.symmetric(horizontal:22,vertical:12),child:Row(mainAxisSize:MainAxisSize.min,children:[
-          Flexible(child:Text(label.toUpperCase(),maxLines:2,style:const TextStyle(color:ink,fontSize:13,letterSpacing:1.65,fontWeight:FontWeight.w800))),
-          const SizedBox(width:24),Icon(icon,color:ink,size:21),
+          Flexible(child:Text(label.toUpperCase(),maxLines:2,style:TextStyle(color:wide?brassLight:ink,fontSize:13,letterSpacing:1.65,fontWeight:FontWeight.w800))),
+          const SizedBox(width:24),Icon(icon,color:wide?brassLight:ink,size:21),
         ]))))));
   }
 }

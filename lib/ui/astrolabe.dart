@@ -122,3 +122,33 @@ class _FramePainter extends CustomPainter{
   }
   @override bool shouldRepaint(_FramePainter old)=>false;
 }
+
+/// Worn metal and smoked glass for the landscape relic controls. Muted patina,
+/// fine engravings and a narrow highlight avoid toy-like saturated surfaces.
+class RelicBezel extends CustomPainter {
+  final bool active;
+  const RelicBezel({this.active=true});
+  @override void paint(Canvas c,Size s){
+    final o=s.center(Offset.zero),r=s.shortestSide*.49,rect=Rect.fromCircle(center:o,radius:r);
+    final p=Paint()..shader=SweepGradient(colors:active?
+      const [Color(0xff564e3b),Color(0xff9d8965),Color(0xff3e3d33),Color(0xff827959),Color(0xff564e3b)]:
+      const [Color(0xff29302a),Color(0xff495044),Color(0xff29302a)]).createShader(rect);
+    c.drawCircle(o,r,p);
+    p.shader=null;p.color=const Color(0xff182a25);c.drawCircle(o,r*.91,p);
+    p.shader=const RadialGradient(center:Alignment(-.5,-.65),colors:[Color(0xff34413a),Color(0xff172421),Color(0xff0a1412)]).createShader(rect);
+    c.drawCircle(o,r*.83,p);
+    p.shader=null;p..style=PaintingStyle.stroke..strokeWidth=.8..color=const Color(0xff617e6b);
+    c.drawCircle(o,r*.83,p);
+    for(var i=0;i<28;i++){
+      final a=i*math.pi/14,v=Offset(math.cos(a),math.sin(a));
+      p.color=(i%7==0?const Color(0xffb7aa85):const Color(0xff786e51)).withAlpha(active?155:70);
+      c.drawLine(o+v*r*.86,o+v*r*(i % 7 == 0 ? 0.95 : 0.91),p);
+    }
+    p.color=const Color(0x805d6653);p.strokeWidth=.5;
+    for(var i=0;i<10;i++){
+      final a=i*2.39996,v=Offset(math.cos(a),math.sin(a)),t=Offset(-v.dy,v.dx);
+      c.drawLine(o+v*r*.94-t*1.4,o+v*r*.94+t*1.4,p);
+    }
+  }
+  @override bool shouldRepaint(RelicBezel old)=>active!=old.active;
+}

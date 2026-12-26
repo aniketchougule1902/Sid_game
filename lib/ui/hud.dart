@@ -28,6 +28,9 @@ class _GameHudState extends State<GameHud> {
         Padding(padding:const EdgeInsets.fromLTRB(26,77,26,94),child:CustomPaint(painter:_MapPainter(c.maze),
           child:Semantics(image:true,label:'North-up map. Start is the green circle, exit is the gold diamond.',child:const SizedBox.expand()))))),
       SafeArea(child:LayoutBuilder(builder:(context,b){
+        if(!preview && b.maxWidth>=500 && b.maxWidth>b.maxHeight*1.18) {
+          return _WidePlay(c:c,onPause:widget.onPause,onGate:widget.onGate);
+        }
         final short=b.maxHeight<430;
         return Padding(padding:EdgeInsets.fromLTRB(short?18:16,short?5:12,short?18:16,short?8:13),child:Column(children:[
           Container(padding:const EdgeInsets.symmetric(horizontal:4,vertical:2),decoration:BoxDecoration(
@@ -86,6 +89,87 @@ class _GameHudState extends State<GameHud> {
   }
 }
 
+/// Wide instrument layout deliberately leaves the center of the native view free.
+class _WidePlay extends StatelessWidget {
+  final GameController c;
+  final VoidCallback onPause;
+  final ValueChanged<int> onGate;
+  const _WidePlay({required this.c,required this.onPause,required this.onGate});
+  @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,b){
+    final compact=b.maxHeight<340, narrow=b.maxWidth<670;
+    final controlsEnabled=!c.isPaused&&!c.isTraveling;
+    return Padding(padding:EdgeInsets.fromLTRB(16,compact?6:12,16,compact?6:12),
+      child:Column(children:[
+        Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+            Text('${c.story.chapterLabel}  /  CHAMBER ${numerals[c.current]}',style:lettering(size:8.5,spacing:.9),maxLines:1,overflow:TextOverflow.ellipsis),
+            Text(c.level.name,style:display(compact?21:26),maxLines:1,overflow:TextOverflow.ellipsis),
+            Text(c.story.objective,maxLines:2,overflow:TextOverflow.ellipsis,style:detail.copyWith(color:bone,fontSize:11)),
+            const SizedBox(height:4),Wrap(spacing:8,runSpacing:2,children:[
+              Semantics(label:'${c.step} of ${c.maze.route.length} gates crossed',child:ExcludeSemantics(child:Text('GATE ${math.min(c.step+1,c.maze.route.length)} / ${c.maze.route.length}',style:lettering(size:8,color:mist,spacing:.9)))),
+              if(c.currentKnot!=null)Text('YOUR KNOT  /  ${cardinal[c.currentKnot!].toUpperCase()}',style:lettering(size:8,color:gold,spacing:.6)),
+            ]),
+          ])),
+          const SizedBox(width:7),const _NorthCompass(),const SizedBox(width:7),
+          Expanded(child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
+            Flexible(child:Column(mainAxisSize:MainAxisSize.min,children:[
+              const SizedBox(height:3),JadeLives(c.lives),
+              Text('LAMPLIGHT',style:lettering(size:7.5,color:mist,spacing:.5)),
+            ])),const SizedBox(width:6),SigilButton('Pause game',Icons.pause_rounded,onPause),
+          ])),
+        ]),
+        const Spacer(),
+        Row(crossAxisAlignment:CrossAxisAlignment.end,children:[
+          Column(mainAxisSize:MainAxisSize.min,children:[
+            _Joystick(size:compact?94:116,onMove:c.moveJoystick,enabled:controlsEnabled,relic:true),
+            if(!compact)ExcludeSemantics(child:Text('MOVE',style:lettering(size:9,color:bone,spacing:1.3))),
+          ]),
+          Expanded(child:_Feedback(c.feedback,small:true)),
+          Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
+            _WideGateSeals(directions:c.availableDirections,enabled:controlsEnabled,onSelect:onGate,singleRow:!narrow,diameter:compact?48:54),
+            if(!compact)ExcludeSemantics(child:Text('ENGAGE GATE',style:lettering(size:9,color:bone,spacing:1.3))),
+          ]),
+        ]),
+      ]));
+  });
+}
+
+/// Constant north-up orientation only; this compass has no knowledge of doors,
+/// the maze route, or the selected direction.
+class _NorthCompass extends StatelessWidget {
+  const _NorthCompass();
+  @override Widget build(BuildContext context)=>Semantics(label:'Compass, north is up',child:ExcludeSemantics(child:
+    SizedBox(width:96,height:62,child:Stack(alignment:Alignment.center,children:[
+      const Positioned(top:3,child:CustomPaint(size:Size.square(54),painter:RelicBezel())),
+      Positioned(top:0,child:Text('N',style:lettering(size:9,color:jadeLight,spacing:0))),
+      Positioned(left:0,child:Text('W',style:lettering(size:8,color:bone,spacing:0))),
+      Positioned(right:0,child:Text('E',style:lettering(size:8,color:bone,spacing:0))),
+      Positioned(bottom:0,child:Text('S',style:lettering(size:8,color:bone,spacing:0))),
+      const Icon(Icons.navigation_rounded,color:brassLight,size:25),
+    ]))));
+}
+
+class _WideGateSeals extends StatelessWidget {
+  final List<int> directions;final bool enabled,singleRow;final double diameter;
+  final ValueChanged<int> onSelect;
+  const _WideGateSeals({required this.directions,required this.enabled,required this.onSelect,required this.singleRow,required this.diameter});
+  @override Widget build(BuildContext context){
+    const arrows=[Icons.keyboard_arrow_up,Icons.keyboard_arrow_right,Icons.keyboard_arrow_down,Icons.keyboard_arrow_left];
+    return SizedBox(width:(diameter+6)*(singleRow?4:2)-6,child:Wrap(spacing:6,runSpacing:4,children:[
+      for(var i=0;i<4;i++) Semantics(button:true,enabled:enabled&&directions.contains(i),label:'${cardinal[i]} gate',
+        child:Tooltip(message:cardinal[i],excludeFromSemantics:true,child:Material(color:Colors.transparent,
+          shape:const CircleBorder(),child:InkWell(customBorder:const CircleBorder(),
+            onTap:enabled&&directions.contains(i)?()=>onSelect(i):null,
+            child:SizedBox.square(dimension:diameter,child:CustomPaint(
+              painter:RelicBezel(active:directions.contains(i)),
+              child:Opacity(opacity:enabled&&directions.contains(i)?1:.42,child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+                Icon(arrows[i],color:bone,size:21),
+                ExcludeSemantics(child:Text(cardinal[i][0],style:lettering(size:9,color:brassLight,spacing:0))),
+              ])))))))),
+    ]));
+  }
+}
+
 class _GateTrack extends StatelessWidget{
   final int value,total;const _GateTrack({required this.value,required this.total});
   @override Widget build(BuildContext context)=>Semantics(label:'${value} of ${total} gates crossed',child:Row(mainAxisSize:MainAxisSize.min,children:[
@@ -102,8 +186,8 @@ class _Feedback extends StatelessWidget {
 }
 
 class _Joystick extends StatefulWidget {
-  final double size;final bool enabled;final void Function(double,double) onMove;
-  const _Joystick({required this.size,required this.onMove,required this.enabled});
+  final double size;final bool enabled,relic;final void Function(double,double) onMove;
+  const _Joystick({required this.size,required this.onMove,required this.enabled,this.relic=false});
   @override State<_Joystick> createState()=>_JoystickState();
 }
 class _JoystickState extends State<_Joystick>{
@@ -123,14 +207,14 @@ class _JoystickState extends State<_Joystick>{
       onPointerDown:(e){if(_pointer==null && widget.enabled){_pointer=e.pointer;_move(e.localPosition);}},
       onPointerMove:(e){if(e.pointer==_pointer)_move(e.localPosition);},
       onPointerUp:(e){if(e.pointer==_pointer)_end();},onPointerCancel:(e){if(e.pointer==_pointer)_end();},
-      child:CustomPaint(size:Size.square(widget.size),painter:_StickPainter(_offset,widget.enabled))));
+      child:CustomPaint(size:Size.square(widget.size),painter:_StickPainter(_offset,widget.enabled,widget.relic))));
 }
 class _StickPainter extends CustomPainter{
-  final Offset knob;final bool enabled; const _StickPainter(this.knob,this.enabled);
+  final Offset knob;final bool enabled,relic; const _StickPainter(this.knob,this.enabled,this.relic);
   @override void paint(Canvas c,Size s){
     final r=s.width/2, center=Offset(r,r), ink=Paint()..color=const Color(0x8c0b1619);
     c.drawCircle(center,r-1,ink);
-    milledRim(c,center,r-1,active:enabled);
+    if(relic){RelicBezel(active:enabled).paint(c,s);}else{milledRim(c,center,r-1,active:enabled);}
     final line=Paint()..color=enabled?const Color(0xaac8c4a7):Colors.white24..style=PaintingStyle.stroke..strokeWidth=1;
     c.drawCircle(center,r-2,line);line.color=const Color(0x557b8b80);c.drawCircle(center,r*.67,line);
     for(int i=0;i<40;i++){final a=math.pi*2*i/40,v=Offset(math.cos(a),math.sin(a));line.color=i%5==0?gold.withAlpha(160):const Color(0x568aabac);
@@ -141,10 +225,14 @@ class _StickPainter extends CustomPainter{
     }
     final k=center+knob;
     c.drawCircle(k,r*.36,Paint()..color=enabled?brass:brassShade);
-    jadeLens(c,k,r*.325,lit:enabled);
+    if(relic){
+      final rect=Rect.fromCircle(center:k,radius:r*.325);
+      c.drawCircle(k,r*.325,Paint()..shader=const RadialGradient(center:Alignment(-.4,-.5),colors:[Color(0xff53675a),Color(0xff263b32),Color(0xff152520)]).createShader(rect));
+      c.drawCircle(k,r*.31,Paint()..style=PaintingStyle.stroke..strokeWidth=.8..color=const Color(0xff809077));
+    }else{jadeLens(c,k,r*.325,lit:enabled);}
     c.drawCircle(center+knob,2,Paint()..color=gold);
   }
-  @override bool shouldRepaint(_StickPainter p)=>p.knob!=knob||p.enabled!=enabled;
+  @override bool shouldRepaint(_StickPainter p)=>p.knob!=knob||p.enabled!=enabled||p.relic!=relic;
 }
 
 class _GatePad extends StatelessWidget{
