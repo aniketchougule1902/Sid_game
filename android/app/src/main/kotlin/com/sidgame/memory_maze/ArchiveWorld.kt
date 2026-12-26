@@ -218,6 +218,72 @@ internal class ArchiveWorld(val realm:Int,val seed:Int) {
             }
         }
     }
+    /** Physical flooded observatory. Every pier sits at a world grid corner, not on a route.
+     * Neighbouring rooms share the same architectural grid; changing chambers never tells the solution. */
+    fun hall(b:MeshBuilder,r:Room){
+        val masonry=arrayOf(Pig(.26f,.31f,.31f),Pig(.29f,.28f,.37f),Pig(.37f,.28f,.23f))[realm]
+        val trim=Pig(.43f,.42f,.34f);val rib=Pig(.31f,.40f,.38f,2);val band=Pig(.66f,.47f,.23f,2)
+        val beacon=Pig(.055f,.91f,.62f,7);val floor=Pig(.022f,.089f,.082f,9)
+        // Water is below the plinth and bridges, never an opaque lid over the playable floor.
+        val y=-2.08f;val half=52f
+        b.quad(V(r.x-half,y,r.z-half),V(r.x-half,y,r.z+half),V(r.x+half,y,r.z+half),V(r.x+half,y,r.z-half),floor)
+        fun arch(a:V,p:V,axis:V,side:V,broken:Boolean){
+            val o=(a+p)*.5f
+            for(i in 0 until 13){
+                if(broken && i in 5..7)continue
+                val t=(i+.035f)*pi/13f;val u=(i+.966f)*pi/13f
+                fun face(ang:Float,rad:Float,thick:Float)=o+axis*(cos(ang)*rad)+V(0f,sin(ang)*rad*.67f,0f)+side*thick
+                val h=if(i==6).80f else .54f
+                val inner=6.22f;val outer=inner+h
+                val a0=face(t,inner,-.49f);val a1=face(t,outer,-.49f);val a2=face(u,outer,-.49f);val a3=face(u,inner,-.49f)
+                val b0=face(t,inner,.49f);val b1=face(t,outer,.49f);val b2=face(u,outer,.49f);val b3=face(u,inner,.49f)
+                val c=if(i==6)band else masonry.tone(.93f+i%3*.10f)
+                b.quad(a0,a1,a2,a3,c);b.quad(b3,b2,b1,b0,c);b.quad(a0,a3,b3,b0,trim);b.quad(a1,b1,b2,a2,c);b.quad(a3,a2,b2,b3,c)
+            }
+        }
+        for(i in -2..1)for(j in -2..1){
+            val gx=r.gx+i;val gz=r.gz+j;val x=(gx+.5f)*14f;val z=(gz+.5f)*14f;val ix=(gx*37+gz*19+1277) and 255
+            val base=-3.15f;val summit=4.15f
+            b.shaft(x,base,z,1.34f,1.22f,3.58f,masonry,10,.16f)
+            b.shaft(x,.43f,z,1.25f,1.25f,.31f,trim,10,.16f)
+            b.shaft(x,.74f,z,1.01f,.78f,3.35f,masonry.tone(1.08f),13,.16f)
+            for(h in 0..4){
+                val yy=.91f+h*.72f;val rr=1.055f-h*.043f
+                b.shaft(x,yy,z,rr,rr-.019f,.081f,if(h==0||h==4)band else trim,13,.16f)
+            }
+            b.shaft(x,4.02f,z,.85f,1.13f,.34f,rib,10,.16f)
+            b.shaft(x,4.36f,z,1.16f,1.11f,.25f,trim,10,.16f)
+            if(ix%4!=0){b.shaft(x,4.61f,z,.72f,.57f,2.07f,masonry,10,.16f);b.shaft(x,6.68f,z,.62f,.69f,.21f,band,10,.16f)}
+            // Traces of mineral inlay braid the piers and catch light through the broken dome.
+            for(k in 0..3){val a=k*pi*.5f+.28f;val u=V(cos(a),0f,sin(a))
+                b.beam(V(x,1.03f,z)+u*1.03f,V(x,3.83f,z)+u*.82f,.074f,.066f,patina)
+            }
+            if(ix%3==0){b.shaft(x,4.59f,z,.38f,.11f,.77f,beacon,7)}
+            val o=V(x,summit,z)
+            if(i<1)arch(o,V(x+14f,summit,z),V(1f,0f,0f),V(0f,0f,1f),ix%6==0)
+            if(j<1)arch(o,V(x,summit,z+14f),V(0f,0f,1f),V(1f,0f,0f),ix%7==0)
+            // Receding galleries, open slim lancets separated by worn piers; not the gameplay gates.
+            if(j==-2||i==-2||i==1)for(k in 0..2){
+                val xx=if(j==-2)x+(k-1)*2.80f else x
+                val zz=if(j==-2)z else z+(k-1)*2.80f
+                if(k!=1){b.shaft(xx,-2.6f,zz,.45f,.32f,5.76f,masonry.tone(.78f),8)
+                    b.shaft(xx,3.17f,zz,.34f,.48f,.23f,rib,8)}
+            }
+        }
+    }
+    /** Same jade-lighted bezel on every selectable gate. Neither color nor intensity encodes a route. */
+    fun gateLamps(b:MeshBuilder,r:Room,d:Int){
+        val dx=DX[d].toFloat();val dz=DZ[d].toFloat()
+        val o=V(r.x+dx*3.80f,0f,r.z+dz*3.80f);val across=V(dz,0f,-dx)
+        val c=Pig(.048f,.98f,.61f,7)
+        for(s in intArrayOf(-1,1)){
+            val p=o+across*(s*1.34f)
+            b.shaft(p.x,.27f,p.z,.28f,.22f,.52f,ink,8)
+            b.shaft(p.x,.79f,p.z,.23f,.29f,.11f,brass,8)
+            b.shaft(p.x,.90f,p.z,.15f,.19f,.28f,c,6)
+            b.shaft(p.x,1.18f,p.z,.19f,.027f,.28f,c.tone(.83f),6)
+        }
+    }
     /** Layered dry-jointed masonry with arched aqueduct silhouettes, not generated rectangular towers. */
     fun horizon(b:MeshBuilder){
         val rng=Random(4912+realm)

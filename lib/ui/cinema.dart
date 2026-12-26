@@ -87,12 +87,14 @@ class CinemaLobby extends StatelessWidget {
             GhostAction('Briefing',onBrief,icon:Icons.description_outlined),
           ]),
         ])),
-        SizedBox(height:short?4:15),Container(decoration:const BoxDecoration(border:Border(top:BorderSide(color:Color(0x5585a29d),width:.7))),child:
-          Row(children:[
-            GhostAction('Chambers',onCampaign,icon:Icons.map_outlined),const SizedBox(width:5),
+        SizedBox(height:short?4:15),SizedBox(width:double.infinity,child:DecoratedBox(
+          decoration:const BoxDecoration(border:Border(top:BorderSide(color:Color(0x5585a29d),width:.7))),
+          child:Wrap(spacing:6,runSpacing:0,crossAxisAlignment:WrapCrossAlignment.center,children:[
+            GhostAction('Chambers',onCampaign,icon:Icons.map_outlined),
             GhostAction('Archive',onArchive,icon:Icons.bookmark_border),
-            const Spacer(),if(!compact) Text('${c.completed.toString().padLeft(2,'0')} / 12',style:lettering(size:9,color:mist,spacing:.9))
-          ])),
+            if(!compact) Padding(padding:const EdgeInsets.symmetric(horizontal:6,vertical:4),
+              child:Text('${c.completed.toString().padLeft(2,'0')} / 12',style:lettering(size:9,color:mist,spacing:.9))),
+          ]))),
       ])));
     })),
   ]);

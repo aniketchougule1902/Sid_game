@@ -66,7 +66,7 @@ internal class Shadow {
 }
 internal const val DEPTH_V="""#version 300 es
 layout(location=0) in vec3 aPos;layout(location=3) in vec2 aUV;layout(location=4) in float aMat;uniform mat4 uVP,uModel;uniform float uTime;
-void main(){vec3 p=aPos;if(aMat>7.5){float w=aUV.y*aUV.y;p.z+=w*(.12*sin(2.1*uTime+8.*aUV.x+1.9*aUV.y)+.05*sin(3.7*uTime+4.*aUV.y));p.x+=.043*w*sin(1.4*uTime+6.*aUV.y);}gl_Position=uVP*uModel*vec4(p,1.0);}
+void main(){vec3 p=aPos;if(aMat>7.5 && aMat<8.5){float w=aUV.y*aUV.y;p.z+=w*(.12*sin(2.1*uTime+8.*aUV.x+1.9*aUV.y)+.05*sin(3.7*uTime+4.*aUV.y));p.x+=.043*w*sin(1.4*uTime+6.*aUV.y);}gl_Position=uVP*uModel*vec4(p,1.0);}
 """
 internal const val DEPTH_F="""#version 300 es
 precision mediump float;
@@ -78,7 +78,7 @@ layout(location=3) in vec2 aUV;layout(location=4) in float aMat;
 uniform mat4 uVP,uModel,uShadowVP;uniform float uTime;
 out vec3 wPos,wNormal,col;out vec2 uv;out vec4 lightPos;flat out int material;
 void main(){
- vec3 pp=aPos,nn=aNormal;if(aMat>7.5){float w=aUV.y*aUV.y;float angle=2.1*uTime+8.*aUV.x+1.9*aUV.y;pp.z+=w*(.12*sin(angle)+.05*sin(3.7*uTime+4.*aUV.y));pp.x+=.043*w*sin(1.4*uTime+6.*aUV.y);nn=normalize(vec3(-1.42*w*cos(angle),.1*w,1.));}
+ vec3 pp=aPos,nn=aNormal;if(aMat>7.5 && aMat<8.5){float w=aUV.y*aUV.y;float angle=2.1*uTime+8.*aUV.x+1.9*aUV.y;pp.z+=w*(.12*sin(angle)+.05*sin(3.7*uTime+4.*aUV.y));pp.x+=.043*w*sin(1.4*uTime+6.*aUV.y);nn=normalize(vec3(-1.42*w*cos(angle),.1*w,1.));}
  vec4 world=uModel*vec4(pp,1.); wPos=world.xyz;wNormal=mat3(uModel)*nn;col=aColor;uv=aUV;
  material=int(aMat+.5);lightPos=uShadowVP*world;gl_Position=uVP*world;
 }
@@ -109,6 +109,20 @@ vec3 mappedNormal(vec3 n,vec3 sampleN){
 vec3 tone(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
  vec3 n=normalize(wNormal);vec3 v=normalize(uEye-wPos);
+ if(material==9){
+   vec2 p=wPos.xz;float t=uTime;float f=pow(1.-clamp(v.y,.0,1.),3.);
+   vec3 wn=normalize(vec3(.035*sin(p.y*3.9+p.x*.76-t*.51)+.023*sin(p.y*8.15-p.x*1.38+t*.61),1.,
+                          .075*sin(p.x*3.31+p.y*.88+t*.67)+.041*cos(p.x*5.82-p.y*1.54-t*.53)));
+   vec3 rr=reflect(-v,wn);vec2 q=p+rr.xz*(5.2/max(.13,rr.y));vec2 grid=abs(mod(q,14.)-7.);
+   float oc=1.-.78*(1.-smoothstep(.65,1.35,length(grid)));
+   float lines=exp(-3.6*min(grid.x,grid.y))*pow(max(0.,sin(q.x*.7+q.y*.5)),2.);
+   vec3 color=mix(vec3(.012,.043,.043),uSky*.53+.014,f*.88+.08)*oc;
+   float g=pow(max(dot(rr,normalize(vec3(-.40,.34,-.84))),0.),26.);
+   color+=vec3(.92,.61,.23)*(g*.79+lines*.027);
+   color+=vec3(.11,.45,.31)*exp(-dot(grid,grid)*.23)*(.28+.32*f);
+   float dist=length(uEye-wPos);color=mix(color,uSky*.25,clamp((dist-19.)/100.,0.,.58));
+   frag=vec4(pow(tone(color),vec3(.4545)),1.);return;
+ }
  vec3 base=col;float rough=.76;float metal=.05;
  if(material<=5){
   vec3 texel=texture(uAlbedo,vec3(uv,float(material))).rgb;
@@ -139,7 +153,7 @@ void main(){
  vec3 f0=mix(vec3(.043),base,metal);vec3 F=f0+(1.-f0)*pow(1.-hv,5.);
  vec3 spec=d*g*F/max(4.*nv*nl,.001);
  float sh=uOverview>.5?1.:pcf(n);
- vec3 ambient=mix(vec3(.065,.079,.088),uSky*.86+vec3(.12),n.y*.5+.5);
+ vec3 ambient=mix(vec3(.025,.041,.054),uSky*.47+vec3(.061),n.y*.5+.5);
  float ao=.76+.24*smoothstep(-2.,1.3,wPos.y);
  vec3 c=base*ambient*ao+(base*(1.-metal)*.68+spec)*uSun*nl*(.06+sh*.94);
  // Subtle grazing sky reflection along worn lips of stone and bronze.
@@ -161,8 +175,13 @@ void main(){
  // Consistent bounced fill beneath heroic silhouettes, with a little sky on wetted surfaces.
  c+=floorSurface*uSky*(1.-rough)*(1.-rough)*(.19+.46*pow(1.-nv,2.));
  float dist=length(uEye-wPos);
- float fog=(1.-exp(-dist*mix(.012,.00065,uOverview)))*.68;
- c=mix(c,uSky*.69,fog);
+ float fog=(1.-exp(-dist*mix(.014,.00065,uOverview)))*.43;
+ // The fractured arcade lets shafts of amber sunlight break up the broad courtyard.
+ if(uOverview<.5 && material!=7){
+   float streak=.5+.5*sin(wPos.x*.46+wPos.z*.19+.33*sin(wPos.z*.80));
+   c*=mix(.64,1.08,smoothstep(.18,.87,streak));
+ }
+ c=mix(c,uSky*.42,fog);
  // Print-like split tone keeps warm metal and cool stone distinguishable on a small display.
  vec3 film=pow(tone(max(c,vec3(.0001))),vec3(.4545));
  float weight=.5+.5*(1.-uOverview);float lum=dot(film,vec3(.2126,.7152,.0722));

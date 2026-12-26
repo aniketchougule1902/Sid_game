@@ -101,7 +101,7 @@ internal class TempleScene(assets:AssetManager){
             fun addGate(r:Room,d:Int){
                 val x=r.x+DX[d]*4.04f;val z=r.z+DZ[d]*4.04f
                 val m=transform(x,.06f,z,-d*90f)
-                gatePoses.add(GatePose(m,d,x,z));ar.gateRune(b,r,d)
+                gatePoses.add(GatePose(m,d,x,z));ar.gateRune(b,r,d);archive.gateLamps(b,r,d)
                 // Geometric glints run up both sides of the actual selected arch on crossing.
                 for(side in intArrayOf(-1,1))for(j in 0..12){
                     val a=(j+.5f)*3.14159265f/26f;val off=side*1.35f*cos(a)
@@ -119,7 +119,7 @@ internal class TempleScene(assets:AssetManager){
                     for(d in r.doors.keys)ar.bridge(b,r,d,true,false)
                 }
             }else if(c!=null){
-                ar.room(b,c,c.doors.keys,true);lightRoom(c,c.doors.keys)
+                archive.hall(b,c);ar.room(b,c,c.doors.keys,true);lightRoom(c,c.doors.keys)
                 for(d in c.doors.keys){addGate(c,d);if(travel?.int("dir")!=d)ar.bridge(b,c,d,false,true,true)}
                 if(travel!=null){
                     val origin=rooms[travel.int("fromId")]?:c;val dest=rooms[travel.int("toId")]
@@ -147,7 +147,7 @@ internal class TempleScene(assets:AssetManager){
             motes?.close();motes=if(dust.isEmpty())null else Motes(dust.toFloatArray());blocks?.close();blocks=Batch(b.vertices());geomKey=key
         }
         val bgKey="$realm:$cinematic";if(backdropKey!=bgKey){
-            val b=MeshBuilder();Architect(realm,1).skyline(b,cinematic);ArchiveWorld(realm,1).horizon(b);backdrop?.close();backdrop=Batch(b.vertices());backdropKey=bgKey
+            val b=MeshBuilder();if(cinematic)Architect(realm,1).skyline(b,true);ArchiveWorld(realm,1).horizon(b);backdrop?.close();backdrop=Batch(b.vertices());backdropKey=bgKey
         }
         if(!overview && f["paused"]!=true){walkClock+=dt*(if(hero?.get("walking")==true && !cinematic)1.18f else .85f)}
         // Ori faces +Z in the original asset; controller heading zero points north (-Z).
@@ -155,7 +155,7 @@ internal class TempleScene(assets:AssetManager){
         original.animate(model,if(hero?.get("walking")==true && !cinematic)"Walk" else "Idle",walkClock)
         val aspect=w.toFloat()/maxOf(1,h)
         val sweep=if(reduced || travel==null || isWrong)0f else sin(3.14159265f*progress.coerceIn(0f,1f)).let{it*it}
-        val pov=if(overview)39f else if(cinematic)40.5f else 47f+1.5f*sweep
+        val pov=if(overview)39f else if(cinematic)40.5f else (if(aspect<.85f)55f else 54f)+1.0f*sweep
         var desiredTarget:V;var desiredEye:V
         if(overview && rooms.isNotEmpty()){
             val minX=rooms.values.minOf{it.x};val maxX=rooms.values.maxOf{it.x};val minZ=rooms.values.minOf{it.z};val maxZ=rooms.values.maxOf{it.z}
@@ -171,15 +171,37 @@ internal class TempleScene(assets:AssetManager){
             desiredEye=V(sin(a)*dist,2.75f+.20f*cos(t*.16f)+1.10f*(1f-dissolve),cos(a)*dist+1.80f)
             desiredTarget=V(-.28f,1.80f+.22f*(1f-dissolve),-.75f)
         }else{
-            val portrait=aspect<.85f;val back=if(portrait)11.55f else 8.15f
-            val up=if(portrait)10.9f else 8.95f
-            val fit=max(1f,.80f/aspect)
+            val portrait=aspect<.85f;val back=if(portrait)10.5f else 7.55f
+            val up=if(portrait)5.35f else 4.65f
+            val fit=max(1f,.48f/aspect)
             // At a decision point keep side doors in frame. During the crossing lower a dolly beside the actor,
             // returning to the exact same composition before the next choice. No sudden compass rotation.
             val dir=travel?.int("dir")?.coerceIn(0,3)?:0
             val lookX=DX[dir]*.64f*sweep;val lookZ=DZ[dir]*.64f*sweep
-            desiredTarget=V(heroX+lookX,.55f+.14f*sweep,heroZ-.68f+lookZ)
-            desiredEye=V(heroX+.68f+.59f*sweep,up*fit-2.05f*sweep,heroZ+back*fit-1.35f*sweep)
+            val ds=c?.doors?.keys?:emptySet()
+            val bias=if(ds.isEmpty())0f else ds.sumOf{DX[it]}.toFloat()/ds.size
+            desiredTarget=V(heroX+lookX+bias*1.55f,1.30f+.11f*sweep,heroZ-1.65f+lookZ)
+            desiredEye=V(heroX-3.15f+.34f*sweep,up*fit-.78f*sweep,heroZ+back*fit-1.05f*sweep)
+            // Fit only currently selectable door thresholds (not future rooms), without swinging the compass.
+            // A single close framing is not enough for narrow phones when east and west are both available.
+            if(portrait && c!=null && ds.isNotEmpty()){
+                val desiredSpan=1.57f
+                val cone=tan(pov*.0087266463f)*aspect
+                val pts=ds.map{V(heroX+DX[it]*4.04f,1.25f,heroZ+DZ[it]*4.04f)}+
+                    listOf(V(heroX,1.38f,heroZ))
+                fun dot(a:V,b:V)=a.x*b.x+a.y*b.y+a.z*b.z
+                repeat(3){
+                    val viewDir=(desiredTarget-desiredEye).unit()
+                    val right=viewDir.cross(V(0f,1f,0f)).unit()
+                    val ext=pts.map{val v=it-desiredEye;dot(v,right)/(max(.1f,dot(v,viewDir))*cone)}
+                    val lo=ext.min();val hi=ext.max()
+                    val depth=max(1f,dot(V(heroX,1.3f,heroZ)-desiredEye,viewDir))
+                    val shift=right*((lo+hi)*.5f*depth*cone)
+                    desiredTarget=desiredTarget+shift;desiredEye=desiredEye+shift
+                    val zoom=((hi-lo)/desiredSpan).coerceIn(1f,1.62f)
+                    desiredEye=desiredTarget+(desiredEye-desiredTarget)*zoom
+                }
+            }
         }
         if(phaseJump && (overview || previousPhase=="preview" || cinematic || previousPhase.isEmpty())){
             // Never ease through an entire secret map when exiting preview.
