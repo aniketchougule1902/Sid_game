@@ -75,7 +75,7 @@ class SigilButton extends StatelessWidget {
     child:Tooltip(message:label,excludeFromSemantics:true,
       child:Material(color:const Color(0xa1151b1d),shape:const CircleBorder(side:BorderSide(color:Color(0x667c8374),width:.8)),
         child:InkWell(customBorder:const CircleBorder(),onTap:onPressed,
-            child:SizedBox.square(dimension:48,child:CustomPaint(painter:label=='Pause game'?(MediaQuery.sizeOf(context).width>MediaQuery.sizeOf(context).height*1.18?const RelicBezel():const InstrumentBezel()):null,child:Icon(icon,color:bone,size:21)))))));
+            child:SizedBox.square(dimension:48,child:CustomPaint(painter:const RelicBezel(),child:Icon(icon,color:bone,size:21)))))));
 }
 
 class SealAction extends StatelessWidget {
@@ -84,9 +84,8 @@ class SealAction extends StatelessWidget {
   final IconData icon;
   const SealAction(this.label,this.onPressed,{super.key,this.icon=Icons.chevron_right_rounded});
   @override Widget build(BuildContext context) {
-    final wide=MediaQuery.sizeOf(context).width>MediaQuery.sizeOf(context).height*1.18;
-    final shape=BeveledRectangleBorder(side:wide?const BorderSide(color:brassLight,width:1.2):BorderSide.none,borderRadius:const BorderRadius.only(
-      topLeft:Radius.circular(8),bottomRight:Radius.circular(8)));
+    const wide=true;
+    const shape=StadiumBorder(side:BorderSide(color:brass,width:1.5));
     return Semantics(identifier:gameControlId(label),container:true,button:true,enabled:onPressed!=null,child:Material(
       color:onPressed==null ? const Color(0xff64665b):(wide?jadeDark:gold),shape:shape,clipBehavior:Clip.antiAlias,
       child:InkWell(onTap:onPressed,child:ConstrainedBox(constraints:const BoxConstraints(minHeight:52),
@@ -104,8 +103,8 @@ class GhostAction extends StatelessWidget {
   const GhostAction(this.label,this.onPressed,{super.key,this.icon});
   @override Widget build(BuildContext context)=>Semantics(identifier:gameControlId(label),container:true,child:TextButton(
     style:TextButton.styleFrom(foregroundColor:bone,minimumSize:const Size(48,48),
-        padding:const EdgeInsets.symmetric(horizontal:8),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(5))),
-    onPressed:onPressed,child:Row(mainAxisSize:MainAxisSize.min,children:[
+        padding:const EdgeInsets.symmetric(horizontal:8),shape:const StadiumBorder(side:BorderSide(color:brass,width:.8)),backgroundColor:const Color(0xcc152923)),
+    onPressed:onPressed,child:Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[
       if(icon!=null)...[Icon(icon,size:18),const SizedBox(width:8)],
       Flexible(child:Text(label,style:const TextStyle(letterSpacing:.5,fontSize:14,fontWeight:FontWeight.w500)))
     ])));
@@ -134,3 +133,14 @@ class StarMarks extends StatelessWidget {
           color:i<count ? gold : Colors.transparent))))))));
 }
 
+
+/// A real campaign reward, shown only where callers establish it was earned.
+class RelicPortrait extends StatelessWidget {
+  final int index;
+  final double size;
+  const RelicPortrait({super.key,required this.index,required this.size});
+  @override Widget build(BuildContext context)=>SizedBox.square(dimension:size,child:CustomPaint(
+    painter:const RelicBezel(),child:Center(child:ClipOval(child:SizedBox.square(dimension:size*.76,
+      child:Image.asset('assets/art/relic_${(index+1).toString().padLeft(2,'0')}.webp',fit:BoxFit.cover,
+        errorBuilder:(ctx,e,st)=>const ColoredBox(color:Color(0xff172824))))))));
+}

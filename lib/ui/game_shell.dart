@@ -122,13 +122,8 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
           _tap(); if(c.current<levels.length-1){ c.nextLevel(); } else { c.showCampaign(); }
         },onRetry:(){_tap();c.restart();},onLobby:c.showLobby),
         if(_active && c.isPaused && _sheet==null)
-          VeilPanel(eyebrow:'THE EXPEDITION',title:'Paused',emblem:Icons.pause_rounded,actions:[
-            SealAction('Resume',c.resume,icon:Icons.play_arrow_rounded),
-            GhostAction('Restart chamber',c.restart,icon:Icons.replay_rounded),
-            GhostAction('Settings',()=>_open('settings'),icon:Icons.tune),
-            GhostAction('How to play',()=>_open('help'),icon:Icons.explore_outlined),
-            GhostAction('Return to lobby',c.showLobby,icon:Icons.home_outlined),
-          ]),
+          PausePanel(c:c,music:_music,effects:_effects,onMix:_setMix,onMixEnd:_saveMix,
+            onSettings:()=>_open('settings'),onHelp:()=>_open('help')),
         if(!c.reducedMotion) IgnorePointer(
           child:TweenAnimationBuilder<double>(key:ValueKey('veil:$phase'),
             tween:Tween(begin:.62,end:0),duration:const Duration(milliseconds:440),curve:Curves.easeOutCubic,

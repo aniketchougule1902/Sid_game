@@ -1,14 +1,12 @@
-# The Lost Gate — 2.0 menu art
+# The Lost Gate — 2.1 horizontal cinematic art
 
-The new original image-generated cinematic plates are packaged as WebP for native Flutter menus. They are not screenshots of the OpenGL gameplay scene.
+New original art was generated from the approved Astra landscape design reference. Native Flutter draws all titles, controls, settings and gameplay information separately; the background plates contain no baked UI.
 
-| File | Subject |
-|---|---|
-| assets/art/bell_intro.webp | Ori overlooks the flooded city and its towering warning bell |
-| assets/art/bell_lobby.webp | A dark belfry, lantern, aged bronze bell and distant ferry |
-| assets/art/act_1.webp | Moss-grown flood gates and chalk-marked stone |
-| assets/art/act_2.webp | Bell mechanism and violet-lit flooded chamber |
-| assets/art/act_3.webp | Amber ferry lights and the city's upper shoreline |
-| android/app/src/main/res/drawable-nodpi/sid_icon_art.png | Original weathered bronze bell within a maze-shaped arch |
+- `assets/art/landscape_title.webp`: cinematic flooded observatory at dawn with a huge bronze bell and Ori.
+- `assets/art/landscape_lobby.webp`: keeper's belfry, distant ferry and weathered astrolabe, composition built for the stacked menu.
+- `assets/art/landscape_briefing.webp`: aged astrolabe, lamp and chalk, with darkness reserved for the live parchment briefing.
+- `assets/art/landscape_act_1.webp` through `landscape_act_3.webp`: separate original arched campaign-card scenery.
+- `assets/art/relic_01.webp` through `relic_12.webp`: original consistent material-closeup art of the earned campaign artifacts, cropped from a 4×3 source sheet, in story order.
+- `android/app/src/main/res/drawable-nodpi/sid_icon_art.png`: original bronze bell within a maze-shaped arch.
 
-Direction: dark charcoal and teal stone, warm bronze and lantern highlights, photoreal-inspired environmental details and disciplined negative space. No existing game logo, character, or in-image UI text. Intro and lobby are animated as native pan/zoom key art; the playable world is separately rendered using real geometry and material shaders.
+No prior portrait menu plate is used or bundled. The native Android renderer remains responsible for live 3D gameplay and movement; cinematic illustrations are menus, not gameplay screenshots.

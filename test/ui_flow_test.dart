@@ -39,6 +39,9 @@ void main() {
       expect(c.phase,'campaign');
       await tester.tap(find.text('Mossgate'));await tester.pump();
       expect(c.phase,'preview');
+      expect(find.text('Circle → diamond. North is up.'),findsOneWidget);
+      await tester.tap(find.byTooltip('3D view'));await tester.pump();
+      expect(find.text('Trace the path from start to exit.'),findsOneWidget);
       await tester.tap(find.byTooltip('Read map'));await tester.pump();
       expect(find.text('Circle → diamond. North is up.'),findsOneWidget);
       await tester.tap(find.text('Begin run'));await tester.pump();

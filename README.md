@@ -14,9 +14,11 @@ Floodwater is rising. Ori, a young keeper, must retrace twelve forgotten crossin
 
 ## Art & audio
 
-The portrait HUD follows the original Gemini Neon High concept board; the landscape layout uses the separately approved weathered-brass and smoked-glass visual direction. Its UI includes: an engraved-brass astrolabe timer, jade life lenses, dotted memory chart, milled joystick and gate seal. Fonts are bundled under their original SIL Open Font licenses for consistent appearance. The original cinematic key art is used in menus and is separate from real gameplay footage. The runtime uses custom glTF character/architecture assets, normal/roughness/color texture maps, GLSL lighting, fog, animated bell and observatory structures, VFX and continuous camera movement. The soundtrack and short game cues are original offline assets; see the audio credit/source files for details. The high-detail asset pass rebuilds all 18 surface maps at 1024×1024 and the original Ori explorer at 51,918 triangles; temple architecture uses actual beveled paving, carved pier details and shadowed masonry. The mobile renderer uses 1024-pixel material arrays and a 1536-pixel shadow map. Graphics performance and lighting fidelity depend on the Android GPU.
+The horizontal 2.1 interface follows the approved Astra visual board across title, lobby, campaign, briefing, route study, gameplay, pause, results and archive, with patinated brass and smoked-glass controls. The earlier portrait menu artwork is no longer packaged. Fonts are bundled under their original SIL Open Font licenses for consistent appearance. The original cinematic key art is used in menus and is separate from real gameplay footage. The runtime uses custom glTF character/architecture assets, normal/roughness/color texture maps, GLSL lighting, fog, animated bell and observatory structures, VFX and continuous camera movement. The soundtrack and short game cues are original offline assets; see the audio credit/source files for details. The high-detail asset pass rebuilds all 18 surface maps at 1024×1024 and the original Ori explorer at 51,918 triangles; temple architecture uses actual beveled paving, carved pier details and shadowed masonry. The mobile renderer uses 1024-pixel material arrays and a 1536-pixel shadow map. Graphics performance and lighting fidelity depend on the Android GPU.
 
 ## Android build
+
+The game opens in landscape on Android phones.
 
 Requirements: Flutter stable 3.50.4, Java 21, Android SDK API 36, OpenGL ES 3.0 compatible Android handset (Android 7+).
 

@@ -50,7 +50,7 @@ def main():
     route=json.loads(args.route.read_text());assert isinstance(route,list) and len(route)==3 and all(x in ('North','East','South','West') for x in route)
     out=args.output;out.mkdir(parents=True,exist_ok=True)
     adb('shell','input','keyevent','KEYCODE_WAKEUP');adb('shell','wm','dismiss-keyguard',check=False)
-    adb('shell','settings','put','system','accelerometer_rotation','0');adb('shell','settings','put','system','user_rotation','0')
+    adb('shell','settings','put','system','accelerometer_rotation','0');adb('shell','settings','put','system','user_rotation','1')
     adb('logcat','-c');adb('shell','am','force-stop',PKG)
     # Enable accessibility querying only for this emulator. Start uiautomator after launch.
     adb('shell','am','start','-W','-n',PKG+'/.MainActivity',timeout=50)

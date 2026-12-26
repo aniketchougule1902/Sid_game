@@ -1,21 +1,6 @@
-# Cinematic art: The Sunken Observatory
+# Art sources for The Lost Gate
 
-Both portrait backgrounds are original in-engine-independent cinematics made for Memory Maze. The stone courses, carved archivolts, stepped courtyard, lotus astrolabe, plants, traveler, clothing and lantern are generated from geometry. Materials are procedural. No stock imagery, textures or character meshes are used in these frames.
-
-This directory is development source and is not part of the Flutter runtime asset bundle. The title uses the intro PNG; the lobby image appears during warmup, dissolves to the live lobby scene, and also backs the expedition journal. The maze itself is rendered separately in real time and does not use these images as gameplay screenshots.
-
-## Rebuild from the Flutter project folder
-
-Blender 4.3+, Python 3, Pillow, SciPy and NumPy:
-
-```sh
-blender -b -t 3 -P art_source/render_temple.py -- intro /tmp/mm-intro-raw.png
-blender -b -t 3 -P art_source/render_temple.py -- lobby /tmp/mm-lobby-raw.png
-python3 art_source/finish_art.py /tmp/mm-intro-raw.png assets/art/intro.png
-python3 art_source/finish_art.py /tmp/mm-lobby-raw.png assets/art/lobby.png
-```
-
-Append `draft` to a Blender command to produce a small framing proof. Finished artwork is composed for portrait cover cropping, with live Flutter elements laid over it.
+The horizontal 2.1 menus use the newly generated clean cinematic plates and reward artwork listed in cinematic-art.md. Previous portrait menu illustrations are no longer packaged. The Blender primitive helpers in render_temple.py are retained because the original character exporter uses them; the earlier portrait artwork pipeline is not part of the game.
 
 ## Playable explorer rig
 
