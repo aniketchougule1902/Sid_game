@@ -10,7 +10,8 @@ test -x "$build_tools/apksigner"
 badging=$("$build_tools/aapt" dump badging "$apk")
 grep -q "^package: name='com.sidgame.memory_maze'" <<<"$badging"
 grep -q "^sdkVersion:'24'" <<<"$badging"
-grep -Eiq "^uses-gl-es:.*0x0*30000" <<<"$badging"
+manifest=$("$build_tools/aapt" dump xmltree "$apk" AndroidManifest.xml)
+grep -Eiq "android:glEsVersion.*0x0*30000" <<<"$manifest"
 if grep -Eq "^uses-permission: name='android.permission.(INTERNET|RECORD_AUDIO|CAMERA|READ_CONTACTS)'" <<<"$badging"; then
   echo 'Unexpected device permission in review APK.' >&2; exit 1
 fi
