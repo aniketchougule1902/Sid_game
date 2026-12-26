@@ -49,7 +49,7 @@ class ResultScreen extends StatelessWidget{
 class CampaignScreen extends StatelessWidget{
   final GameController c;final VoidCallback onBack; final ValueChanged<int> onSelect;
   const CampaignScreen({super.key,required this.c,required this.onBack,required this.onSelect});
-  @override Widget build(BuildContext context)=>ColoredBox(color:const Color(0xe90c1519),child:SafeArea(child:
+  @override Widget build(BuildContext context)=>ColoredBox(color:const Color(0xd30c1519),child:SafeArea(child:
     Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:650),child:Column(children:[
       Padding(padding:const EdgeInsets.fromLTRB(14,8,18,8),child:Row(children:[
         SigilButton('Back to lobby',Icons.arrow_back_rounded,onBack),const SizedBox(width:14),

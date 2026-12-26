@@ -111,7 +111,8 @@ void main(){
  vec3 base=col;float rough=.76;float metal=.05;
  if(material<=5){
   vec3 texel=texture(uAlbedo,vec3(uv,float(material))).rgb;
-  base*=pow(max(texel,vec3(.004)),vec3(2.0))*1.15;
+  // Cloth carries authored dye in its glTF base factor: use the textile map for weave, not a second dark dye.
+  base*=material==4?(.31+.87*pow(max(texel,vec3(.004)),vec3(1.65))):pow(max(texel,vec3(.004)),vec3(2.0))*1.15;
   n=mappedNormal(n,texture(uNormal,vec3(uv,float(material))).xyz*2.-1.);
   rough=clamp(texture(uRough,vec3(uv,float(material))).r,.19,.97);
   metal=material==2?.76:(material==5?.25:.025);

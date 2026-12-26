@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,6 +93,22 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());await tester.pump();c.dispose();
   });
 
+  testWidgets('A play tap during warm-up starts the chamber once ready',(tester) async {
+    final ready=Completer<int>();
+    messenger.setMockMethodCallHandler(renderer,(call)async{
+      if(call.method=='initialize')return await ready.future;
+      return null;
+    });
+    final c=GameController();
+    await tester.pumpWidget(MemoryMazeApp(controller:c));
+    await tester.tap(find.text('Skip intro'));await tester.pump();
+    await tester.tap(find.text('ENTER THE MAZE'));await tester.pump();
+    expect(c.phase,'lobby');
+    expect(find.text('Waking the ruins'),findsOneWidget);
+    ready.complete(17);await tester.pump();await tester.pump();
+    expect(c.phase,'preview');
+    await tester.pumpWidget(const SizedBox.shrink());await tester.pump();c.dispose();
+  });
   testWidgets('Unsupported native graphics surface cannot start pretend gameplay',(tester) async {
     messenger.setMockMethodCallHandler(renderer,(call)async{
       if(call.method=='initialize')throw PlatformException(code:'native_graphics');

@@ -294,11 +294,8 @@ light('Sanctuary backing','AREA',(0,15.8,7),2900,(1,.56,.21),5.5,(0,19.2,4))
 back=mat('Distant sunlit schist',[(.21,(.206,.124,.057)),(.7,(.63,.449,.219))],.94,0,.5)
 box('Sanctuary rear wall',(0,22.1,5.4),(21,1.4,15),back,.15)
 light('Sunlit far wall','AREA',(1.6,17.7,7.8),3900,(1,.72,.4),5.5,(0,22,4))
-# Genuine participating medium, restrained so relief and textiles remain legible.
-fog=bpy.data.materials.new('Cold suspended mist');fog.use_nodes=True;nn=fog.node_tree.nodes;nn.remove(nn.get('Principled BSDF'));vol=nn.new('ShaderNodeVolumeScatter');vol.inputs['Color'].default_value=(.72,.83,.89,1);vol.inputs['Density'].default_value=.014 if mode!='lobby' else .010;vol.inputs['Anisotropy'].default_value=.34
-fog.node_tree.links.new(vol.outputs[0],nn.get('Material Output').inputs['Volume'])
-# Stable depth atmosphere is applied in post; skip stochastic volume noise on mobile-sized artwork.
-# The atmospheric perspective is derived from Blender's physically projected mist pass.
+# Camera-space depth atmosphere, supplemented by occlusion-shaped threshold shafts
+# in finish_art.py. No noisy or impractically expensive global volume is required.
 S.view_layers[0].use_pass_mist=True;W.mist_settings.start=4;W.mist_settings.depth=44;W.mist_settings.falloff='QUADRATIC'
 # Camera edges intentionally remain dark enough to receive live typographic UI.
 camd=bpy.data.cameras.new('Camera');cam=bpy.data.objects.new('Camera',camd);S.collection.objects.link(cam);S.camera=cam

@@ -20,6 +20,7 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
   String? _rendererIssue;
   bool _ready=false;
   int _retry=0;
+  int? _pendingLevel;
   Timer? _intro;
   String _lastPhase='intro';
   int _lastLives=3, _lastStep=0;
@@ -49,9 +50,9 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
   void _tap() { if(c.sound) { HapticFeedback.selectionClick(); SystemSound.play(SystemSoundType.click); } }
   void _finishIntro(){ if(mounted && c.phase=='intro') c.showLobby(); }
   void _open(String page){_tap(); setState(()=>_sheet=page);}
-  void _close(){setState(()=>_sheet=null);}
+  void _close(){setState((){_sheet=null;_pendingLevel=null;});}
   void _begin(int index){ _tap(); if(!_ready){
-    setState(()=>_sheet='graphics');return;
+    setState((){_pendingLevel=index;_sheet='graphics';});return;
   } c.startLevel(index); }
   void _back(){
     if (_sheet!=null) { _close(); return; }
@@ -62,10 +63,17 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
   void _rendererStatus(String? issue) {
     if(!mounted) return;
     if(issue!=null && _active) { c.pause(); }
-    setState(() { _rendererIssue=issue; _ready=issue==null; if(issue!=null && _active) _sheet='graphics'; });
+    final pending = _pendingLevel;
+    setState(() {
+      _rendererIssue=issue;
+      _ready=issue==null;
+      if(issue!=null && _active) _sheet='graphics';
+      if(issue==null && _sheet=='graphics') {_sheet=null;_pendingLevel=null;}
+    });
+    if(issue==null && pending!=null) c.startLevel(pending);
   }
   void _retryScene(){
-    setState((){_retry++; _rendererIssue=null; _ready=false; _sheet=null;});
+    setState((){_retry++; _rendererIssue=null; _ready=false; _sheet='graphics';});
   }
   @override void dispose(){
     _intro?.cancel(); c.removeListener(_feedback);
@@ -78,9 +86,16 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
       onPopInvokedWithResult:(popped,_) { if(!popped) _back(); },
       child:Scaffold(body:Stack(fit:StackFit.expand,children:[
         NativeScene(controller:c,onError:_rendererStatus,retry:_retry),
-        if(phase=='intro' || (!_ready && (phase=='lobby'||phase=='campaign')))
+        if(phase=='intro' || phase=='campaign' || (!_ready && phase=='lobby'))
           ExcludeSemantics(child:Image.asset(phase=='intro'?'assets/art/intro.png':'assets/art/lobby.png',fit:BoxFit.cover,
             alignment:const Alignment(.22,-.16),errorBuilder:(ctx,err,st)=>const SizedBox.shrink())),
+        if(phase=='lobby' && _ready && !c.reducedMotion)
+          IgnorePointer(child:TweenAnimationBuilder<double>(
+            tween:Tween(begin:1,end:0),duration:const Duration(milliseconds:1400),
+            curve:const Interval(.2,1,curve:Curves.easeInOut),
+            builder:(ctx,a,child)=>Opacity(opacity:a,child:child),
+            child:ExcludeSemantics(child:Image.asset('assets/art/lobby.png',fit:BoxFit.cover,
+              alignment:const Alignment(.22,-.16),errorBuilder:(ctx,err,st)=>const SizedBox.shrink())))),
         if(phase=='intro') _Intro(onEnter:_finishIntro,reduced:c.reducedMotion),
         if(phase=='lobby') _Lobby(c:c,onBegin:()=>_begin(c.current),onCampaign:(){_tap();c.showCampaign();},
             onSettings:()=>_open('settings'),onHelp:()=>_open('help')),
@@ -103,7 +118,7 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
         if(_sheet=='settings') SettingsPanel(c:c,onClose:_close),
         if(_sheet=='help') HelpPanel(onClose:_close),
         if(_sheet=='graphics') VeilPanel(eyebrow:'NATIVE 3D',title:_rendererIssue==null?'Waking the ruins':'Graphics unavailable',
-          emblem:Icons.view_in_ar,body:_rendererIssue==null?'The 3D scene is starting. Return and enter the chamber when it’s ready.':
+          emblem:Icons.view_in_ar,body:_rendererIssue==null?(_active?'Restoring the 3D scene. Your expedition is paused.':'Preparing your chamber. Your run will begin when the 3D scene is ready.'):
               'The game couldn’t start its 3D surface. Retry on this device, or use an Android device with OpenGL ES 3 support.',
           actions:[if(_rendererIssue!=null) SealAction('Retry graphics',_retryScene,icon:Icons.refresh),
             GhostAction(_active?'Return to lobby':'Back',(){_close();if(_active)c.showLobby();})]),

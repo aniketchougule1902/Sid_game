@@ -13,7 +13,9 @@ internal class TempleScene(assets:AssetManager){
     private val sky=Program(SKY_V,SKY_F);private val world=Program(WORLD_V,WORLD_F);private val depth=Program(DEPTH_V,DEPTH_F)
     private val glow=Program(GLOW_V,GLOW_F);private var motes:Motes?=null
     private val maps=Maps(assets);private val shadow=Shadow()
-    private val original=Glb(assets,"Ori-Wick-Keeper.glb",true)
+    // Preserve the original Ori asset as a playable fallback if the detailed expedition rig cannot be loaded.
+    private val original=try { Glb(assets,"Realistic-Explorer.glb",true) }
+        catch(e:Exception){ android.util.Log.w("MemoryMaze","Detailed explorer unavailable; using original keeper",e); Glb(assets,"Ori-Wick-Keeper.glb",true) }
     private val gate=Batch(Glb(assets,"Astral-Gate.glb",false).staticData())
     private var blocks:Batch?=null;private var backdrop:Batch?=null;private val gatePoses=ArrayList<GatePose>()
     private var staticCells:Any?=null;private var rooms:Map<Int,Room> = emptyMap();private var path:List<Int> = emptyList()

@@ -52,6 +52,7 @@ class GameController extends ChangeNotifier {
     _run = RunState(_maze);
     _placeAt(activeCell);
   }
+  // World uses east +X, south +Z; yaw is clockwise radians from north.
   static const double roomPitch = 14.0;
   static const String saveKey = 'memory-maze.progress.v1';
   final Map<int, MazeData> _campaignCache = {};
