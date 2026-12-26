@@ -33,9 +33,9 @@ class _CinemaIntroState extends State<CinemaIntro> with SingleTickerProviderStat
           child:SingleChildScrollView(padding:const EdgeInsets.symmetric(vertical:48,horizontal:8),child:AnimatedBuilder(animation:clock,builder:(ctx,_){
             final scene=math.min(2,(clock.value*3).floor());
             return Column(mainAxisSize:MainAxisSize.min,children:[
-              FittedBox(fit:BoxFit.scaleDown,child:Text('MEMORY MAZE',style:display(48,color:gold))),
+              FittedBox(fit:BoxFit.scaleDown,child:Text('MEMORY MAZE',style:display(wide?math.min(72.0,math.max(48.0,b.maxWidth/18)):48,color:gold))),
               const FineRule(width:155),
-              Text('The Lost Gate',style:display(27).copyWith(fontStyle:FontStyle.italic,letterSpacing:2.5)),
+              Text('The Lost Gate',style:display(wide?math.min(34.0,math.max(27.0,b.maxWidth/36)):27).copyWith(fontStyle:FontStyle.italic,letterSpacing:2.5)),
               const SizedBox(height:18),
               Text(campaignPrologue[scene],textAlign:TextAlign.center,style:detail.copyWith(color:bone)),
               const SizedBox(height:14),
@@ -58,10 +58,10 @@ class CinemaLobby extends StatelessWidget {
         Align(alignment:Alignment.topRight,child:Padding(padding:const EdgeInsets.all(8),child:Row(mainAxisSize:MainAxisSize.min,children:[
           SigilButton('How to play',Icons.help_outline,onHelp),SigilButton('Settings',Icons.settings_outlined,onSettings),
         ]))),
-        Align(alignment:wide?Alignment.centerLeft:Alignment.bottomCenter,child:SizedBox(width:wide?b.maxWidth*.46:b.maxWidth,child:
+        Align(alignment:wide?Alignment.centerLeft:Alignment.bottomCenter,child:SizedBox(width:wide?math.max(280.0,b.maxWidth*.35):b.maxWidth,child:
           SingleChildScrollView(padding:const EdgeInsets.fromLTRB(22,40,16,16),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
             const Center(child:GateSigil(size:30)),
-            Text(c.level.name.toUpperCase(),textAlign:TextAlign.center,style:display(wide?36:40,color:gold),maxLines:1,overflow:TextOverflow.ellipsis),
+            Text(c.level.name.toUpperCase(),textAlign:TextAlign.center,style:display(wide?math.min(52.0,math.max(36.0,b.maxWidth/24)):40,color:gold),maxLines:1,overflow:TextOverflow.ellipsis),
             Text('${c.story.chapterLabel}  /  ${c.completed} of 12',textAlign:TextAlign.center,style:lettering(size:9,color:mist,spacing:1)),
             const SizedBox(height:12),
             SealAction(c.stars.any((s)=>s>0)?'Continue journey':'Enter the maze',onBegin,icon:Icons.arrow_forward),

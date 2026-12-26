@@ -25,7 +25,9 @@ class ResultScreen extends StatelessWidget{
   const ResultScreen({super.key,required this.c,required this.onNext,required this.onRetry,required this.onLobby});
   @override Widget build(BuildContext context){
     final win=c.won,last=c.current==levels.length-1;
-    final seal=win?RelicPortrait(index:c.current,size:144):const GateSigil(size:57,color:Color(0xffbe9588));
+    final viewport=MediaQuery.sizeOf(context);
+    final relicDiameter=viewport.width>viewport.height?math.min(230.0,math.max(144.0,viewport.height*.32)):144.0;
+    final seal=win?RelicPortrait(index:c.current,size:relicDiameter):const GateSigil(size:57,color:Color(0xffbe9588));
     final line=win?(last?campaignEpilogue:c.story.recoveredLine):c.story.failureLine;
     Widget actions()=>Column(mainAxisSize:MainAxisSize.min,children:[
       SealAction(win?(last?'View chambers':'Next chamber'):'Try again',win?onNext:onRetry,icon:win?Icons.arrow_forward:Icons.replay),
@@ -62,7 +64,7 @@ class CampaignScreen extends StatelessWidget{
       Widget card(int act)=>Container(margin:const EdgeInsets.symmetric(horizontal:6,vertical:6),decoration:BoxDecoration(
         color:const Color(0xe51b2a26),border:Border.all(color:brass,width:1),borderRadius:const BorderRadius.vertical(top:Radius.circular(85),bottom:Radius.circular(7))),
         clipBehavior:Clip.antiAlias,child:Column(mainAxisSize:MainAxisSize.min,children:[
-          SizedBox(height:wide?math.min(128,b.maxHeight*.34):110,child:Stack(fit:StackFit.expand,children:[
+          SizedBox(height:wide?math.min(260.0,b.maxHeight*.36):110,child:Stack(fit:StackFit.expand,children:[
             Image.asset('assets/art/landscape_act_${act+1}.webp',fit:BoxFit.cover,errorBuilder:(ctx,e,st)=>ColoredBox(color:realmColors[act].withAlpha(60))),
             const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.transparent,Color(0xe6102320)]))),
             Align(alignment:Alignment.bottomCenter,child:Padding(padding:const EdgeInsets.all(8),child:Text(campaignStory[act*4].chapterTitle,textAlign:TextAlign.center,style:display(19,color:gold),maxLines:2))),
@@ -88,10 +90,10 @@ class PausePanel extends StatelessWidget {
   final VoidCallback onMixEnd,onSettings,onHelp;
   const PausePanel({super.key,required this.c,required this.music,required this.effects,required this.onMix,required this.onMixEnd,required this.onSettings,required this.onHelp});
   @override Widget build(BuildContext context)=>BlockSemantics(child:Material(color:const Color(0x950b1514),child:SafeArea(child:Center(child:
-    ConstrainedBox(constraints:const BoxConstraints(maxWidth:430),child:SingleChildScrollView(padding:const EdgeInsets.all(8),child:Container(
+    ConstrainedBox(constraints:BoxConstraints(maxWidth:MediaQuery.sizeOf(context).height>=600?510:430),child:SingleChildScrollView(padding:const EdgeInsets.all(8),child:Container(
       decoration:BoxDecoration(color:const Color(0xed1b2c26),border:Border.all(color:brass,width:1.2),borderRadius:BorderRadius.circular(13)),
       padding:const EdgeInsets.fromLTRB(15,8,15,8),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Text('Paused',textAlign:TextAlign.center,style:display(29,color:gold)),const Center(child:FineRule(width:125)),
+        Text('Paused',textAlign:TextAlign.center,style:display(MediaQuery.sizeOf(context).height>=600?35:29,color:gold)),const Center(child:FineRule(width:125)),
         SealAction('Resume',c.resume,icon:Icons.play_arrow_rounded),
         _MixFader(label:'Music',value:music,enabled:c.sound,onChange:(v)=>onMix(v,effects),onEnd:onMixEnd),
         _MixFader(label:'Effects',value:effects,enabled:c.sound,onChange:(v)=>onMix(music,v),onEnd:onMixEnd),
