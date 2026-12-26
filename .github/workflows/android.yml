@@ -1,0 +1,36 @@
+name: Native Android build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Flutter SDK
+        run: |
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Check tooling and resolve dependencies
+        run: |
+          flutter --version
+          flutter pub get
+      - name: Test native campaign
+        run: flutter test
+      - name: Build Android APK
+        run: flutter build apk --profile --target-platform android-arm64
+      - name: Archive APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SID-Game-Android-Profile-APK
+          path: build/app/outputs/flutter-apk/app-profile.apk
+          if-no-files-found: error
