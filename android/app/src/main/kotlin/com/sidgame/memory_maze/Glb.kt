@@ -43,7 +43,7 @@ internal class Glb(private val assets:AssetManager,filename:String,val dynamic:B
                 val emissive=material?.optJSONArray("emissiveFactor")
                 val em=emissive!=null && (0 until emissive.length()).any{emissive.getDouble(it)>.05}
                 val m=when{em||material?.optJSONObject("extensions")?.has("KHR_materials_unlit")==true ->7
-                    name.startsWith("stone")->0;name.startsWith("moss")->1;name.startsWith("metal")->2;name.startsWith("wood")->3;name.startsWith("cloth")->4;name.startsWith("crystal")->5;else->6}
+                    name.startsWith("stone")->0;name.startsWith("moss")->1;name.startsWith("metal")->2;name.startsWith("wood")->3;name.startsWith("cloth")->4;name.startsWith("leather")->10;name.startsWith("crystal")->5;else->6}
                 val ix=if(p.has("indices"))read(p.getInt("indices")) else null;val count=ix?.size?:pos.size/3
                 for(k in 0 until count){
                     val q=ix?.get(k)?.toInt()?:k;val o=q*3

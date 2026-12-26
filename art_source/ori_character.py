@@ -194,3 +194,64 @@ for j in range(8):
     if j%2==0:L('Lamp cage diagonal',[(lx+.061*cos(t),ly+.061*sin(t),lz+.038),(lx+.061*cos(t+pi/4),ly+.061*sin(t+pi/4),lz+.17)],.0027,iron)
 E('Lamp amber mantle',(lx,ly,lz+.103),(.044,.044,.064),lightmat)
 E('Lamp wick',(lx,ly,lz+.101),(.022,.022,.053),flamemat)
+# Raised expedition hood: the rim is a shaped opening rather than an enclosed
+# head/helmet. Curved panels continue around the back and taper into the collar.
+# All coordinates are before the adult anatomical rescale in export_explorer.
+vs=[];fs=[];N=96;K=24
+for k in range(K):
+    v=k/(K-1)
+    for j in range(N):
+        a=2*pi*j/N;u=cos(a);w=sin(a)
+        r=max(.002,(1-v**2.65))**.53
+        rx=(.118+.043*sin(pi*v))*r
+        rz=(.174+.033*sin(pi*v))*r
+        side=1+.028*cos(7*a+8*v)+.024*sin(11*a-5*v)
+        x=rx*u*side+.006*sin(pi*v)
+        y=.143-.309*(v**.86)+.017*w*(1-v)-.014*cos(4*a+v)*sin(pi*v)
+        z=1.725+rz*w*side-.016*v + .022*max(0,w)*sin(pi*v)
+        if k==0:
+            # Folded front reaches beyond the brow; lower opening narrows
+            # toward the chin, with a shallow front notch in the collar.
+            x*=.81 if w<-.25 else .96
+            z-=.009*(max(0,-w)**3)
+        vs.append((x,y,z))
+        if k:
+            q=k*N+j;h=k*N+(j+1)%N;fs.append((q-N,h-N,h,q))
+o=mesh('Head raised rain hood',vs,fs,cloak,True)
+so=o.modifiers.new('Heavy doubled canvas','SOLIDIFY');so.thickness=.006
+L('Head hood leather-bound opening',vs[:N],.0047,leather,True)
+stitched('Head hood lockstitch',[(x*.98,y+.001,z) for x,y,z in vs[:N]],.00125,linen)
+for j in (18,30,46,78):
+    L('Head hood reinforced panel seam',vs[j::N],.002,hood)
+# Original shoulder bag stays; add a functional climbing pack with a visibly
+# slumped canvas shell, rounded gussets, compression straps, rolled wool and
+# individually modeled attachment hardware, all facing the player's camera.
+shaped('Expedition backpack wax-canvas gusset',[(1.005,.087,.04,0,-.243,.013),(1.026,.146,.074,0,-.258,.035),(1.095,.164,.084,.006,-.264,.065),(1.15,.158,.091,.003,-.267,.029),(1.238,.153,.089,-.002,-.263,.048),(1.324,.147,.079,-.008,-.251,.025),(1.37,.10,.045,-.009,-.231,.018)],darkwool,56,.73,phase=.66,folds=5)
+# Domed flap around the top and rolled edge, with seams rather than a cube.
+shaped('Expedition backpack flap',[(1.246,.154,.093,0,-.269,.044),(1.271,.164,.098,-.004,-.262,.021),(1.315,.158,.088,-.008,-.249,.032),(1.353,.138,.075,-.008,-.236,.028),(1.38,.091,.051,-.009,-.222,.010)],leather,48,.72,phase=.92)
+for s in (-1,1):
+    strap('Expedition backpack webbing',[(s*.093,-.246,1.356),(s*.099,-.322,1.314),(s*.103,-.371,1.263),(s*.101,-.363,1.183),(s*.091,-.350,1.074)],.028,leatherlight)
+    buckle('Expedition backpack compression buckle',s*.102,-.364,1.189,.042,.038,iron)
+    strap('Expedition backpack shoulder harness',[(s*.085,-.297,1.347),(s*.142,-.203,1.437),(s*.162,.016,1.462),(s*.161,.119,1.386),(s*.128,.159,1.24),(s*.097,.15,1.125)],.049,leather)
+    L('Expedition backpack piping',[(s*.119,-.293,1.35),(s*.148,-.324,1.24),(s*.129,-.332,1.12),(s*.095,-.303,1.039)],.004,leatherlight)
+    for i in range(3):
+        E('Expedition backpack copper stud',(s*.102,-.366,1.22+i*.022),(.0048,.003,.0048),bronze)
+# Rolled blanket, hanging sides and knots are asymmetric.
+tube('Expedition bedroll',(-.172,-.266,1.404),(.155,-.256,1.414),.058,.054,hood,48)
+for x in (-.143,.121):
+    pts=[(x,-.266+.060*cos(t*pi/20),1.404+.060*sin(t*pi/20)) for t in range(40)]
+    L('Expedition bedroll tie',pts,.006,leatherlight,True)
+    L('Expedition hanging tie',[(x,-.323,1.409),(x+.011,-.345,1.368),(x+.017,-.331,1.339)],.0032,leatherlight)
+for n in range(3):
+    r=.011+n*.012
+    pts=[(.158,-.256+r*cos(t*pi/14),1.414+r*sin(t*pi/14)) for t in range(28)]
+    L('Expedition rolled fabric layers',pts,.0017,linen,True)
+# Scraped covering and cobbler's seams on boots.
+for s in (-1,1):
+    x=s*.122
+    for i in range(10):
+        y=.052+i*.010
+        L('Boot toe tread edge',[(x-.066,y,.033),(x-.075,y+.002,.027),(x-.061,y+.006,.02)],.003,leatherlight)
+    for i in range(3):
+        z=.14+i*.014
+        L('Boot bindings leather compression wrinkles',[(x-.056,.039,z),(x-.018,.057,z+.016),(x+.027,.055,z+.007),(x+.062,.034,z-.007)],.002,leatherlight)

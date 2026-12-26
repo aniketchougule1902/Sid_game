@@ -10,12 +10,12 @@ T=2*pi
 def V(x): return np.array(x,dtype=float)
 def unit(v): return v/max(np.linalg.norm(v),1e-15)
 mats=[
-('stone-CarvedChalk',[.67,.60,.49,1],.02,.77),
-('stone-HoneyKeystone',[.77,.66,.47,1],.02,.69),
+('stone-CarvedChalk',[.74,.65,.52,1],.02,.77),
+('stone-HoneyKeystone',[.73,.59,.42,1],.02,.69),
 ('stone-ShadowBasalt',[.22,.26,.24,1],.04,.81),
-('metal-SatinBronze',[.74,.54,.25,1],.82,.35),
-('metal-PatinatedBronze',[.27,.38,.32,1],.65,.58),
-('crystal-Skyglass',[.27,.74,.77,1],.25,.20),
+('metal-SatinBronze',[.55,.39,.22,1],.82,.35),
+('metal-PatinatedBronze',[.26,.30,.25,1],.65,.58),
+('crystal-Skyglass',[.16,.39,.30,1],.18,.43),
 ]
 parts=defaultdict(list)
 def poly(mat,points,out,name):
@@ -27,7 +27,18 @@ def poly(mat,points,out,name):
         if np.dot(normal,out)<0:tri[1],tri[2]=tri[2],tri[1];normal=-normal
         axis=int(np.argmax(np.abs(normal))); ua,va=[(2,1),(0,2),(0,1)][axis]
         for p in tri:
-            parts[name,mat].append(tuple(round(float(t),5) for t in (*p,*normal,p[ua]/1.25,p[va]/1.25)))
+            # Bake large-scale stone deposit, waterline and shared contact shading. The
+            # native material atlas supplies the small grain; do not bake a sun direction.
+            x,y,z=map(float,p)
+            grain=.5+.5*sin(9*x+2.2*y+1.8*sin(4*z+y))
+            seep=.5+.5*cos(2.8*x+1.4*z+.33*sin(y*2))
+            if mat<=2:
+                q=.82+.10*grain+.06*seep-.12*max(0,1-y/.85)
+                rgb=(q,min(1,q*(.97+.035*seep)),q*(.92+.05*grain))
+            elif mat in (3,4):
+                q=.77+.19*grain;rgb=(q*(.91+.08*seep),q,q*(.90+.09*grain))
+            else:rgb=(.72+.24*grain,.84+.14*seep,.77+.19*grain)
+            parts[name,mat].append(tuple(round(float(t),5) for t in (*p,*normal,p[ua]/1.25,p[va]/1.25,*rgb)))
 def loft(name,mat,rings,center):
     for i in range(len(rings)-1):
         l,r=rings[i],rings[i+1]
@@ -99,14 +110,48 @@ for side in (-1,1):
     torus(sg+' survey bezel',3,[cx,2.03,.386],.103,.012,20,5)
     gem(sg+' survey lens',5,[cx,2.03,.389],.088,.047,7)
     for by in [1.75,2.31]:gem(sg+' dial fasteners',3,[cx,by,.358],.041,.032,6)
+# Hand-set bronze cramps: forged dog-bone contour with drawn ends and square
+# nail heads, bridging alternate masonry joints. Detailed on BOTH approaches.
+def plate(name,mat,outline,z0,z1):
+    lo=[V([x,y,z0]) for x,y in outline];hi=[V([x,y,z1]) for x,y in outline]
+    center=np.mean(lo,axis=0)
+    # outline is star-shaped about its centre, not necessarily convex.
+    for i in range(len(lo)):
+        j=(i+1)%len(lo); f=(lo[i]+lo[j])*.5-center
+        poly(mat,[center+[0,0,z1-z0],hi[i],hi[j]],[0,0,1],name)
+        poly(mat,[center,lo[j],lo[i]],[0,0,-1],name)
+        poly(mat,[lo[i],hi[i],hi[j],lo[j]],f,name)
+for direction in (-1,1):
+    for side in (-1,1):
+        mid=side*1.77
+        for k in (1,3,5):
+            h=.48+.47*k
+            shape=[(-.07,-.155),(.07,-.15),(.036,-.078),(.032,.09),(.068,.15),(-.069,.155),(-.032,.078),(-.037,-.082)]
+            plate('Lead-set masonry cramps',4,[(mid+x,h+y) for x,y in shape],*sorted((direction*.350,direction*.379)))
+            for dy in (-.111,.111):
+                plate('Peened iron dowels',3,[(mid+.022*cos(T*i/6),h+dy+.022*sin(T*i/6)) for i in range(6)],*sorted((direction*.376,direction*.393)))
 n=15
 for i in range(n):
     a=pi*i/n+.002;b=pi*(i+1)/n-.002; ch=i==n//2
-    wedge('Portico voussoirs',1 if ch or i%5==0 else 0,a,b,1.225,1.77+(.085 if ch else .012*cos(3*i)),.48+(.051 if ch else .0),-.47,sub=3)
+    wedge('Portico voussoirs',1 if ch or i%5==0 else 0,a,b,1.225,1.77+(.085 if ch else .012*cos(3*i)),.48+(.051 if ch else .0),-.47,bevel=.022+.018*(1+sin(4.71*i+.65)),sub=3)
     # Chased bands on both faces: outer stop and dark inner soffit are unbroken from gameplay view.
     wedge('Patinated outer band',4,a,b,1.696,1.739,.493,-.483,.015,2)
     wedge('Raised bronze lip',3,a,b,1.718,1.742,.510,.478,.006,2)
     wedge('Astragal at soffit',3,a,b,1.226,1.27,.496,.462,.012,2)
+    # A weathered egg-and-dart archivolt, carved on the exterior of each block.
+    # Stepped front plane on individual stones: rebates cast a real grazing-light shadow.
+    for sign in (-1,1):
+        face=.518 if ch and sign==1 else (.477 if sign==1 else .47)
+        def trim(label,mat,x,y,front,back,be):
+            z0,z1=sorted((sign*(face+back),sign*(face+front)))
+            wedge(label,mat,a+.004,b-.005,x,y,z1,z0,be,2)
+        trim('Hollow-cut sandstone cyma',1,1.591,1.686,.056,.001,.019)
+        trim('Worn outer fillet',0,1.653,1.676,.067,.043,.007)
+        trim('Recessed soffit bead',0,1.284,1.323,.029,-.001,.009)
+    # Small edge losses occur only on the decorative dripstones, never inside the opening.
+    if i%4!=0:
+        trim_start=.012+(.025 if i%3==1 else 0)
+        wedge('Segmented drip edge',0,a+trim_start,b-.006,1.744,1.769,.493,-.474,.008,2)
     am=(a+b)*.5
     if not ch:
         rr=1.49
@@ -139,7 +184,7 @@ for name in dict.fromkeys(k[0] for k in parts):
             idx.append(uniq[v])
         a=np.asarray(list(uniq),dtype='<f4');indices=np.array(idx,dtype='<u2');faces+=len(idx)//3
         assert len(uniq)<65536 and np.isfinite(a).all()
-        prims.append({'attributes':{'POSITION':acc(a[:,:3].copy(),3,34962,5126,'VEC3'),'NORMAL':acc(a[:,3:6].copy(),3,34962,5126,'VEC3'),'TEXCOORD_0':acc(a[:,6:8].copy(),2,34962,5126,'VEC2')},'indices':acc(indices,1,34963,5123,'SCALAR'),'material':mat,'mode':4})
+        prims.append({'attributes':{'POSITION':acc(a[:,:3].copy(),3,34962,5126,'VEC3'),'NORMAL':acc(a[:,3:6].copy(),3,34962,5126,'VEC3'),'TEXCOORD_0':acc(a[:,6:8].copy(),2,34962,5126,'VEC2'),'COLOR_0':acc(a[:,8:11].copy(),3,34962,5126,'VEC3')},'indices':acc(indices,1,34963,5123,'SCALAR'),'material':mat,'mode':4})
     g['meshes'].append({'name':name,'primitives':prims})
 while len(binary)%4:binary.append(0)
 g['buffers']=[{'byteLength':len(binary)}];js=json.dumps(g,separators=(',',':')).encode();js+=b' '*(-len(js)%4)

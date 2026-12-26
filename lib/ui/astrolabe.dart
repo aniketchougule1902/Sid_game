@@ -27,7 +27,7 @@ void milledRim(Canvas c,Offset o,double r,{bool active=true}){
 void jadeLens(Canvas c,Offset o,double r,{bool lit=true}){
   final p=Paint()..isAntiAlias=true, rect=Rect.fromCircle(center:o,radius:r);
   p.shader=RadialGradient(center:const Alignment(-.37,-.5),radius:1.14,colors:lit
-    ?const [Color(0xffc9ffe5),Color(0xff6fb9a0),Color(0xff31725f),Color(0xff153b34),Color(0xff102927)]
+    ?const [Color(0xffaec6ab),Color(0xff638f75),Color(0xff365b49),Color(0xff1c372d),Color(0xff10231e)]
     :const [Color(0xff6b7771),Color(0xff3b4843),Color(0xff1a2523)]).createShader(rect);
   c.drawCircle(o,r,p);p.shader=null;
   p..style=PaintingStyle.stroke..strokeWidth=math.max(.65,r*.055)..color=(lit?jadeLight:brassShade).withAlpha(175);
@@ -69,7 +69,7 @@ class _ClockPainter extends CustomPainter{
   @override void paint(Canvas c,Size s){
     final o=s.center(Offset.zero),r=s.shortestSide*.49,p=Paint()..isAntiAlias=true;
     milledRim(c,o,r);jadeLens(c,o,r*.64);
-    p..style=PaintingStyle.stroke..strokeWidth=2.3..strokeCap=StrokeCap.round..color=jadeLight;
+    p..style=PaintingStyle.stroke..strokeWidth=2.3..strokeCap=StrokeCap.round..color=const Color(0xffb6caaa);
     c.drawArc(Rect.fromCircle(center:o,radius:r*.718),-math.pi/2,_tau*fraction,false,p);
     p..style=PaintingStyle.fill..color=brassLight;
     for(int i=0;i<4;i++){
@@ -130,14 +130,32 @@ class RelicBezel extends CustomPainter {
   const RelicBezel({this.active=true});
   @override void paint(Canvas c,Size s){
     final o=s.center(Offset.zero),r=s.shortestSide*.49,rect=Rect.fromCircle(center:o,radius:r);
+    canvasShadow(c,o,r);
     final p=Paint()..shader=SweepGradient(colors:active?
-      const [Color(0xff564e3b),Color(0xff9d8965),Color(0xff3e3d33),Color(0xff827959),Color(0xff564e3b)]:
+      const [Color(0xff3c362b),Color(0xff9a8660),Color(0xffc7b68a),Color(0xff574630),Color(0xff82785b),Color(0xff3c362b)]:
       const [Color(0xff29302a),Color(0xff495044),Color(0xff29302a)]).createShader(rect);
     c.drawCircle(o,r,p);
-    p.shader=null;p.color=const Color(0xff182a25);c.drawCircle(o,r*.91,p);
+    p.shader=null;p.color=const Color(0xff171c17);c.drawCircle(o,r*.925,p);
+    p.color=const Color(0xff9b8b64);c.drawCircle(o,r*.902,p);
+    p.color=const Color(0xff182a25);c.drawCircle(o,r*.878,p);
     p.shader=const RadialGradient(center:Alignment(-.5,-.65),colors:[Color(0xff34413a),Color(0xff172421),Color(0xff0a1412)]).createShader(rect);
     c.drawCircle(o,r*.83,p);
-    p.shader=null;p..style=PaintingStyle.stroke..strokeWidth=.8..color=const Color(0xff617e6b);
+    p.shader=null;
+    final random=math.Random(7164);
+    for(var i=0;i<84;i++){
+      final a=random.nextDouble()*math.pi*2;
+      final d=r*(.845+random.nextDouble()*.14);
+      final v=Offset(math.cos(a),math.sin(a));
+      p.color=i.isEven?const Color(0x9b3d3828):const Color(0x66b2a382);
+      c.drawCircle(o+v*d,.27+random.nextDouble()*.35,p);
+    }
+    for(var i=0;i<34;i++){
+      final a=random.nextDouble()*math.pi*2;
+      final d=r*.76*math.sqrt(random.nextDouble());
+      p.color=i.isEven?const Color(0x423a6652):const Color(0x4509110f);
+      c.drawCircle(o+Offset(math.cos(a),math.sin(a))*d,.26+random.nextDouble()*.36,p);
+    }
+    p..style=PaintingStyle.stroke..strokeWidth=.8..color=const Color(0xff617e6b);
     c.drawCircle(o,r*.83,p);
     for(var i=0;i<28;i++){
       final a=i*math.pi/14,v=Offset(math.cos(a),math.sin(a));
@@ -149,6 +167,9 @@ class RelicBezel extends CustomPainter {
       final a=i*2.39996,v=Offset(math.cos(a),math.sin(a)),t=Offset(-v.dy,v.dx);
       c.drawLine(o+v*r*.94-t*1.4,o+v*r*.94+t*1.4,p);
     }
+  }
+  void canvasShadow(Canvas c,Offset o,double r){
+    c.drawShadow(Path()..addOval(Rect.fromCircle(center:o,radius:r)),Colors.black,3,false);
   }
   @override bool shouldRepaint(RelicBezel old)=>active!=old.active;
 }

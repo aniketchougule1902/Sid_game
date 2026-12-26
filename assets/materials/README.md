@@ -14,3 +14,10 @@ Six original **1024 × 1024 PBR tile sets** authored from deterministic, periodi
 **Channels:** albedo is color RGB8; tangent normal is linear RGB8 (+Y/OpenGL); roughness is linear gray8, white rough. Height, color and roughness reference the same surface structures. Lighting and reflections are calculated in the renderer, not painted into base color. Use repeat and mipmap sampling. A 1024 six-layer RGBA albedo/normal array plus R8 roughness array is approximately 72 MiB including mipmaps; a renderer using RGBA8 for all three requires 96 MiB. Choose a lower upload size on constrained GPUs.
 
 From project root run `python assets/materials/bake.py` (Python 3, NumPy, SciPy, Pillow); pass material names to regenerate a subset. Run `python assets/materials/validate.py` for PNG, seam, normal-vector and existing portal geometry checks. No authoring tools are required on the device.
+
+### Cinematic 2.2 refinement
+
+- `cinematic_sky.webp` is a newly generated original 1774×887 equirectangular-style world environment. The azimuth seam is softly blended. It is sampled in world space; the scene always remains actual geometry, movement and depth.
+- Stone, metal and cloth surface albedos are new original photographic-style material images, tile-edge blended at 1024×1024. `cinematic_refine.py` derives plausible relief normals and material-dependent roughness from them. These are artistic PBR estimates rather than measured material scans.
+- The other nine material maps retain their original analytically baked surfaces. `validate.py` checks all 18 PNGs and the model's gate clearance and normals.
+- Original prompts: weathered diffuse limestone scan; fine worn teal-charcoal expedition canvas without baked folds; diffuse pitted antique bronze and subtle verdigris. No existing game art, brand or externally authored asset was used.

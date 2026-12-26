@@ -12,12 +12,12 @@ class VeilPanel extends StatelessWidget{
   @override Widget build(BuildContext context)=>BlockSemantics(child:ColoredBox(
     color:const Color(0xea0c1519),child:SafeArea(child:Center(child:SingleChildScrollView(
       padding:const EdgeInsets.symmetric(horizontal:26,vertical:20),child:ConstrainedBox(
-        constraints:const BoxConstraints(maxWidth:410),child:Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:const Color(0xe51a2825),borderRadius:BorderRadius.circular(12),border:Border.all(color:brass,width:1.3)),child:Column(mainAxisSize:MainAxisSize.min,children:[
+        constraints:const BoxConstraints(maxWidth:410),child:FinishedPlate(child:Padding(padding:const EdgeInsets.all(18),child:Column(mainAxisSize:MainAxisSize.min,children:[
           Icon(emblem,size:28,color:gold),const SizedBox(height:14),Text(eyebrow,style:lettering()),
           const SizedBox(height:8),Text(title,textAlign:TextAlign.center,style:display(43)),
           if(body!=null)...[const SizedBox(height:14),Text(body!,textAlign:TextAlign.center,style:detail)],
           const SizedBox(height:22),...actions,
-        ]))))))));
+        ])))))))));
 }
 
 class ResultScreen extends StatelessWidget{
@@ -46,7 +46,7 @@ class ResultScreen extends StatelessWidget{
       final wide=b.maxWidth>b.maxHeight*1.42;
       return Center(child:SingleChildScrollView(padding:EdgeInsets.symmetric(horizontal:wide?30:23,vertical:wide?8:20),child:ConstrainedBox(
         constraints:BoxConstraints(maxWidth:wide?740:500),child:wide?Row(children:[
-          Expanded(flex:4,child:Center(child:seal)),const SizedBox(width:22),Expanded(flex:6,child:Column(mainAxisSize:MainAxisSize.min,children:[report(true),const SizedBox(height:12),actions()])),
+          Expanded(flex:4,child:Center(child:seal)),const SizedBox(width:22),Expanded(flex:6,child:FinishedPlate(radius:12,child:Padding(padding:const EdgeInsets.all(15),child:Column(mainAxisSize:MainAxisSize.min,children:[report(true),const SizedBox(height:12),actions()])))),
         ]):Column(mainAxisSize:MainAxisSize.min,children:[report(false),const SizedBox(height:20),actions()]),
       )));
     })));
@@ -62,7 +62,7 @@ class CampaignScreen extends StatelessWidget{
     SafeArea(child:LayoutBuilder(builder:(ctx,b){
       final wide=b.maxWidth>b.maxHeight;
       Widget card(int act)=>Container(margin:const EdgeInsets.symmetric(horizontal:6,vertical:6),decoration:BoxDecoration(
-        color:const Color(0xe51b2a26),border:Border.all(color:brass,width:1),borderRadius:const BorderRadius.vertical(top:Radius.circular(85),bottom:Radius.circular(7))),
+        gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xff4e5a41),Color(0xff172521),Color(0xff314036)]),boxShadow:const [BoxShadow(color:Colors.black54,blurRadius:8,offset:Offset(0,4))],border:Border.all(color:brass,width:1.3),borderRadius:const BorderRadius.vertical(top:Radius.circular(85),bottom:Radius.circular(7))),
         clipBehavior:Clip.antiAlias,child:Column(mainAxisSize:MainAxisSize.min,children:[
           SizedBox(height:wide?math.min(260.0,b.maxHeight*.36):110,child:Stack(fit:StackFit.expand,children:[
             Image.asset('assets/art/landscape_act_${act+1}.webp',fit:BoxFit.cover,errorBuilder:(ctx,e,st)=>ColoredBox(color:realmColors[act].withAlpha(60))),
@@ -72,7 +72,7 @@ class CampaignScreen extends StatelessWidget{
           for(var i=act*4;i<act*4+4;i++) Semantics(button:true,enabled:i<=c.unlocked,label:i>c.unlocked?'${levels[i].name}, locked':null,child:
             Material(color:i==c.current?const Color(0x99627559):Colors.transparent,child:InkWell(onTap:i>c.unlocked?null:()=>onSelect(i),
               child:Container(constraints:const BoxConstraints(minHeight:48),padding:const EdgeInsets.symmetric(horizontal:10,vertical:7),
-                decoration:const BoxDecoration(border:Border(top:BorderSide(color:Color(0x668e7955)))),
+                decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0x292d4538),Color(0x60121e19)]),border:Border(top:BorderSide(color:Color(0x888e7955)))),
                 child:Row(children:[Expanded(child:Text(levels[i].name,style:TextStyle(fontSize:14,color:i>c.unlocked?mist:bone))),
                   Icon(i>c.unlocked?Icons.lock_outline:Icons.chevron_right,size:16,color:gold)]))))),
         ]));
@@ -90,9 +90,7 @@ class PausePanel extends StatelessWidget {
   final VoidCallback onMixEnd,onSettings,onHelp;
   const PausePanel({super.key,required this.c,required this.music,required this.effects,required this.onMix,required this.onMixEnd,required this.onSettings,required this.onHelp});
   @override Widget build(BuildContext context)=>BlockSemantics(child:Material(color:const Color(0x950b1514),child:SafeArea(child:Center(child:
-    ConstrainedBox(constraints:BoxConstraints(maxWidth:MediaQuery.sizeOf(context).height>=600?510:430),child:SingleChildScrollView(padding:const EdgeInsets.all(8),child:Container(
-      decoration:BoxDecoration(color:const Color(0xed1b2c26),border:Border.all(color:brass,width:1.2),borderRadius:BorderRadius.circular(13)),
-      padding:const EdgeInsets.fromLTRB(15,8,15,8),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    ConstrainedBox(constraints:BoxConstraints(maxWidth:MediaQuery.sizeOf(context).height>=600?510:430),child:SingleChildScrollView(padding:const EdgeInsets.all(8),child:FinishedPlate(radius:13,child:Padding(padding:const EdgeInsets.fromLTRB(15,8,15,8),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Text('Paused',textAlign:TextAlign.center,style:display(MediaQuery.sizeOf(context).height>=600?35:29,color:gold)),const Center(child:FineRule(width:125)),
         SealAction('Resume',c.resume,icon:Icons.play_arrow_rounded),
         _MixFader(label:'Music',value:music,enabled:c.sound,onChange:(v)=>onMix(v,effects),onEnd:onMixEnd),
@@ -102,7 +100,7 @@ class PausePanel extends StatelessWidget {
         Wrap(alignment:WrapAlignment.center,spacing:5,runSpacing:4,children:[
           GhostAction('Restart chamber',c.restart,icon:Icons.replay),GhostAction('Settings',onSettings,icon:Icons.tune),GhostAction('How to play',onHelp,icon:Icons.help_outline),
         ]),
-      ]))))))));
+      ])))))))));
 }
 
 class SettingsPanel extends StatelessWidget {
@@ -167,7 +165,7 @@ class _BookPage extends StatelessWidget{
   final String eyebrow,title;final VoidCallback onClose;final List<Widget> children;
   const _BookPage(this.eyebrow,this.title,this.onClose,this.children);
   @override Widget build(BuildContext context)=>BlockSemantics(child:ColoredBox(color:const Color(0xf710191c),child:SafeArea(
-    child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:650),child:Container(decoration:BoxDecoration(color:const Color(0xff1a2925),border:Border.all(color:brass,width:.8),borderRadius:BorderRadius.circular(10)),child:LayoutBuilder(builder:(context,b){
+    child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:650),child:FinishedPlate(child:LayoutBuilder(builder:(context,b){
       final h=math.min(26.0,b.maxHeight*.05);
       return Column(children:[Padding(padding:const EdgeInsets.fromLTRB(14,8,16,6),child:Row(children:[
         SigilButton('Back',Icons.arrow_back_rounded,onClose),const Spacer(),const GateSigil(size:25)])),
@@ -188,10 +186,8 @@ class MissionBrief extends StatelessWidget{
       return Stack(children:[
       SigilButton('Back',Icons.arrow_back,onClose),
       Align(alignment:wide?Alignment.centerRight:Alignment.bottomCenter,child:SizedBox(width:wide?b.maxWidth*.55:b.maxWidth,child:
-        SingleChildScrollView(padding:const EdgeInsets.all(15),child:Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(
-          gradient:const LinearGradient(colors:[Color(0xffdbc69d),Color(0xffba9b6f)]),border:Border.all(color:brassShade,width:1.2),borderRadius:BorderRadius.circular(5)),
-          child:Column(mainAxisSize:MainAxisSize.min,children:[
-            Text(c.story.place.toUpperCase(),style:display(29,color:ink),textAlign:TextAlign.center),
+        SingleChildScrollView(padding:const EdgeInsets.all(15),child:FinishedPlate(material:PlateMaterial.paper,radius:5,child:Padding(padding:const EdgeInsets.all(17),child:Column(mainAxisSize:MainAxisSize.min,children:[
+            Text(c.story.place.toUpperCase(),style:display(29,color:ink).copyWith(shadows:const [Shadow(color:Color(0xfff8eac8),offset:Offset(0,1),blurRadius:.4)]),textAlign:TextAlign.center),
             const FineRule(width:120,color:brassShade),
             Text(c.story.objective,style:display(20,color:ink).copyWith(fontStyle:FontStyle.italic),textAlign:TextAlign.center),
             const SizedBox(height:10),
@@ -199,7 +195,7 @@ class MissionBrief extends StatelessWidget{
             const SizedBox(height:8),
             Text(c.story.tutorial,style:detail.copyWith(color:ink,fontSize:11),textAlign:TextAlign.center),
             const SizedBox(height:9),SealAction('Start chamber',onStart,icon:Icons.arrow_forward),
-          ]))))),
+          ])))))),
       ]);
     })),
   ])));

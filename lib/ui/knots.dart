@@ -20,8 +20,8 @@ class ThreadNotebook extends StatelessWidget {
             child:Column(children:[Text('${i+1}',style:lettering(size:9,color:mist)),Text(i<c.knots.length?cardinal[c.knots[i]]:'·',style:display(18))]))),
         ]),
         const SizedBox(height:12),Wrap(spacing:6,runSpacing:6,children:[for(int i=0;i<4;i++)
-          Semantics(label:'Tie ${cardinal[i]}',button:true,child:OutlinedButton(onPressed:c.knots.length==3?null:()=>c.tieKnot(i),
-            style:OutlinedButton.styleFrom(minimumSize:const Size(52,48),foregroundColor:bone),child:Text(cardinal[i][0])))]),
+          Semantics(label:'Tie ${cardinal[i]}',button:true,child:FinishedPlate(radius:10,child:OutlinedButton(onPressed:c.knots.length==3?null:()=>c.tieKnot(i),
+            style:OutlinedButton.styleFrom(minimumSize:const Size(52,48),foregroundColor:bone),child:Text(cardinal[i][0]))))]),
         Row(children:[TextButton(onPressed:c.knots.isEmpty?null:c.undoKnot,child:const Text('Undo knot')),const Spacer(),GhostAction('Done',onClose,icon:Icons.check)]),
       ])))))));
 }

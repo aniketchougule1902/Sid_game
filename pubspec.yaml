@@ -1,7 +1,7 @@
 name: memory_maze
 description: Native Android memory-adventure game with Flutter interface and hardware-accelerated 3D rendering.
 publish_to: none
-version: 2.1.0+3
+version: 2.2.0+4
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -49,6 +49,7 @@ flutter:
     - assets/materials/moss_normal.png
     - assets/materials/moss_roughness.png
     - assets/materials/stone_albedo.png
+    - assets/materials/cinematic_sky.webp
     - assets/materials/stone_normal.png
     - assets/materials/stone_roughness.png
     - assets/materials/wood_albedo.png

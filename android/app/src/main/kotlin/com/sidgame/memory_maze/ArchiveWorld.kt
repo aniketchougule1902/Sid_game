@@ -294,6 +294,102 @@ internal class ArchiveWorld(val realm:Int,val seed:Int) {
             }
         }
     }
+    /**
+     * Four weathered masonry wings define the current atrium. Extensive rooms remain hidden:
+     * the structure never instantiates a neighboring maze or indicates which doorway is correct.
+     */
+    fun enclosure(b:MeshBuilder,r:Room){
+        val rng=Random(seed*79+r.id*131)
+        val deep=Pig(.21f,.25f,.24f); val face=arrayOf(Pig(.55f,.54f,.46f),Pig(.47f,.47f,.57f),Pig(.58f,.47f,.37f))[realm]
+        val mortar=deep.tone(.83f);val trim=face.tone(.76f);val brass=Pig(.51f,.37f,.20f,2)
+        val moss=Pig(.30f,.38f,.24f,1)
+        fun local(x:Float,y:Float,z:Float,a:Float):V=V(r.x+x*cos(a)+z*sin(a),y,r.z-x*sin(a)+z*cos(a))
+        fun block(x:Float,y:Float,z:Float,w:Float,h:Float,d:Float,a:Float,c:Pig){
+            val o=local(x,y,z,a);b.cub(o.x,o.y,o.z,w,h,d,c,a)
+        }
+        // Heavy sunken slab under every chamber gives walls and piers a shared foundation.
+        // Leave deck edges and bridge tops mechanically unchanged.
+        b.cub(r.x,-2.65f,r.z,13.3f,1.95f,13.3f,deep)
+        b.cub(r.x,-.71f,r.z,12.95f,.13f,12.95f,trim)
+        // Four oriented elevations, with wide 4.9m clear opening at cardinal crossings.
+        for(side in 0..3){
+            val a=side*pi*.5f
+            for(sgn in intArrayOf(-1,1)){
+                val sign=sgn.toFloat()
+                val cx=sign*4.57f
+                val z=-5.76f
+                // Lower retaining embankment and five heavy stepped coping courses.
+                block(cx,-.61f,z,4.08f,.93f,1.24f,a,deep)
+                block(cx,.29f,z,4.22f,.16f,1.39f,a,trim)
+                block(cx,.45f,z,4.06f,.17f,1.22f,a,face.tone(.77f))
+                block(cx,.62f,z,3.93f,2.95f,.78f,a,mortar)
+                for(course in 0..6){
+                    val yy=.65f+course*.41f
+                    for(col in 0..3){
+                        val shift=if(course%2==0)0f else .44f
+                        val off=-1.80f+col*.94f+shift
+                        val left=max(-1.92f,off);val right=min(1.92f,off+.90f)
+                        if(right-left<.09f)continue
+                        val c=face.tone(.76f+rng.nextFloat()*.26f)
+                        block(cx+(left+right)*.5f,yy,z+.44f,(right-left),.385f,.19f,a,c)
+                    }
+                }
+                // Deep projecting buttresses with stone cap and filigree band.
+                for(j in intArrayOf(-1,1)){
+                    val x=cx+j*.99f
+                    block(x,.39f,z+.78f,.63f,.34f,.78f,a,trim)
+                    block(x,.73f,z+.78f,.49f,2.74f,.56f,a,face.tone(.86f))
+                    for(k in 0..2)block(x,.86f+k*1.12f,z+.78f,.55f,.075f,.64f,a,deep)
+                    block(x,3.46f,z+.78f,.67f,.27f,.79f,a,trim)
+                    block(x,3.73f,z+.78f,.79f,.11f,.87f,a,brass)
+                }
+                // Recessed lancet-shaped window, raised ribs and decorative keystone.
+                val wy=1.15f;val hh=.94f
+                block(cx,wy,z+.55f,.77f,hh+.22f,.045f,a,deep.tone(.33f))
+                for(j in 0..11){
+                    val t=j*pi/12f;val u=(j+1)*pi/12f
+                    val pp=local(cx+.43f*cos(t),wy+hh+.48f*sin(t),z+.63f,a)
+                    val qq=local(cx+.43f*cos(u),wy+hh+.48f*sin(u),z+.63f,a)
+                    b.beam(pp,qq,.13f,.15f,trim)
+                }
+                block(cx,wy-.12f,z+.63f,.95f,.13f,.23f,a,trim)
+                block(cx,wy,z+.63f,.065f,hh+.60f,.11f,a,brass)
+                block(cx,wy+hh*.58f,z+.63f,.68f,.058f,.10f,a,brass)
+                // Staggered ruined crenellation, chipped crest and structural overhang.
+                block(cx,3.84f,z,4.20f,.18f,1.02f,a,trim)
+                block(cx,4.02f,z,4.04f,.21f,.86f,a,face)
+                for(k in 0..3){
+                    if(rng.nextInt(4)==0)continue
+                    val h=.33f+rng.nextFloat()*.44f
+                    block(cx-1.49f+k*.99f,4.23f,z,.83f,h,.79f,a,face.tone(.83f+rng.nextFloat()*.18f))
+                }
+                // Fallen masonry and scrub beside the path—not in any gate or movement footprint.
+                for(k in 0..5){
+                    val x=cx+(rng.nextFloat()-.5f)*2.3f;val q=z+.95f+rng.nextFloat()*.62f
+                    val o=local(x,-.51f,q,a)
+                    b.cub(o.x,o.y,o.z,.24f+rng.nextFloat()*.38f,.16f+rng.nextFloat()*.21f,.21f+rng.nextFloat()*.25f,trim,a+rng.nextFloat()*.85f)
+                    if(realm==0 && k%2==0)frond(b,o+V(0f,.15f,0f),rng.nextFloat()*tau,.50f,.61f,rng)
+                }
+            }
+        }
+        // Monumental outer wall forms a real silhouette behind the court. No route-specific detail.
+        val farY=-2.4f
+        for(i in -2..2){
+            val x=r.x+i*8.4f;val z=r.z-18f
+            b.cub(x,farY,z,8.6f,4.6f,2.65f,deep)
+            for(j in 0..3){
+                b.cub(x,2.2f+j*.29f,z,8.25f-j*.22f,.265f,2.80f-j*.24f,trim.tone(.71f+j*.035f))
+            }
+            val ht=6.30f+(i*i%3)*.5f
+            b.shaft(x-3.96f,.4f,z+1.1f,.75f,.62f,ht,face.tone(.77f),16)
+            b.shaft(x-3.96f,ht+.4f,z+1.1f,.72f,.92f,.34f,trim,16)
+            for(j in -1..1){
+                val xx=x+j*2.15f
+                b.cub(xx,3.18f,z,1.56f,1.32f,2.38f,trim)
+                b.cub(xx,4.5f,z,1.38f,.29f,2.59f,face.tone(.76f))
+            }
+        }
+    }
     /** Same jade-lighted bezel on every selectable gate. Neither color nor intensity encodes a route. */
     fun gateLamps(b:MeshBuilder,r:Room,d:Int){
         val dx=DX[d].toFloat();val dz=DZ[d].toFloat()

@@ -4,9 +4,9 @@ The horizontal 2.1 menus use the newly generated clean cinematic plates and rewa
 
 ## Playable explorer rig
 
-Ori is a project-original unhooded explorer authored in `ori_character.py`. The 1.683 m character features a shaped face and hair, a lowered hood, a stitched rain mantle, a weathered leather jerkin, a map satchel, lace-up boots and a caged lantern. The model contains 51,918 triangles, 11 articulated mesh batches, and 17 materials. No external characters, geometry, or scans are used.
+Ori is a project-original expedition explorer authored in `ori_character.py`. The adult-scale character features a shaped face and hair, a raised double-lined storm hood, a stitched rain mantle, a weathered leather jerkin, a compressed canvas backpack with bedroll, a map satchel, lace-up boots and a caged lantern. The model contains approximately 76,000 triangles, 11 articulated mesh batches, and 17 materials. No external characters, geometry, or scans are used.
 
-`export_explorer.py` borrows the project's Blender primitive helpers, assembles Ori, and exports native-loader-compatible glTF: Y-up, +Z forward, indexed triangles, UVs, normals, original per-vertex color and material factors. Cloth and metal use the renderer's material descriptors; other surfaces retain their own authored colors. Independent limb pivots drive looping `Idle` and `Walk` clips without requiring skinned mesh support.
+`export_explorer.py` borrows the project's Blender primitive helpers, assembles Ori, and exports native-loader-compatible glTF: Y-up, +Z forward, indexed triangles, UVs, normals, original per-vertex color and material factors. Cloth and metal use the renderer's material descriptors, the leather descriptor uses original procedural hide grain, and other surfaces retain their own authored colors. Independent limb pivots drive looping `Idle` and `Walk` clips without requiring skinned mesh support.
 
 ```sh
 blender -b -t 1 -P art_source/export_explorer.py -- assets/models/Realistic-Explorer.glb

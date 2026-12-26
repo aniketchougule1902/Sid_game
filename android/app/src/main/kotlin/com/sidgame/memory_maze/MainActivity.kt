@@ -80,12 +80,6 @@ private class TempleRenderThread(
         try{
             d=EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);check(d!=EGL14.EGL_NO_DISPLAY)
             val major=IntArray(1);val minor=IntArray(1);check(EGL14.eglInitialize(d,major,0,minor,0)){"EGL display unavailable"}
-            val options=intArrayOf(EGL14.EGL_SURFACE_TYPE,EGL14.EGL_WINDOW_BIT,EGL14.EGL_RENDERABLE_TYPE,0x40,
-                EGL14.EGL_RED_SIZE,8,EGL14.EGL_GREEN_SIZE,8,EGL14.EGL_BLUE_SIZE,8,EGL14.EGL_ALPHA_SIZE,8,EGL14.EGL_DEPTH_SIZE,16,EGL14.EGL_NONE)
-            val configs=arrayOfNulls<EGLConfig>(1);val n=IntArray(1)
-            check(EGL14.eglChooseConfig(d,options,0,configs,0,1,n,0)&&n[0]>0){"OpenGL ES 3 window configuration unavailable"}
-            c=EGL14.eglCreateContext(d,configs[0],EGL14.EGL_NO_CONTEXT,intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION,3,EGL14.EGL_NONE),0)
-            check(c!=EGL14.EGL_NO_CONTEXT){"Could not start OpenGL ES 3"}
             fun applySize(pair:Pair<Int,Int>):Pair<Int,Int>{
                 val factor=minOf(1.0, 1440.0/maxOf(pair.first,pair.second), kotlin.math.sqrt(1650000.0/(pair.first.toDouble()*pair.second)))
                 val a=(pair.first*factor).toInt().coerceAtLeast(32);val b=(pair.second*factor).toInt().coerceAtLeast(32)
@@ -93,8 +87,26 @@ private class TempleRenderThread(
             }
             var requested=dimensions.get();var actual=applySize(requested)
             nativeSurface=Surface(entry.surfaceTexture())
-            s=EGL14.eglCreateWindowSurface(d,configs[0],nativeSurface,intArrayOf(EGL14.EGL_NONE),0)
-            check(s!=EGL14.EGL_NO_SURFACE && EGL14.eglMakeCurrent(d,s,s,c)){"Unable to acquire Android texture surface"}
+            // Prefer 4x multisampling for clean silhouettes and masonry at mobile resolution;
+            // some Android EGL/SurfaceTexture drivers reject multisampled windows, so actually
+            // attempt context + window + make-current before falling to 2x or the old safe setup.
+            for(samples in listOf(4,2,0)){
+                val options=intArrayOf(EGL14.EGL_SURFACE_TYPE,EGL14.EGL_WINDOW_BIT,EGL14.EGL_RENDERABLE_TYPE,0x40,
+                    EGL14.EGL_RED_SIZE,8,EGL14.EGL_GREEN_SIZE,8,EGL14.EGL_BLUE_SIZE,8,EGL14.EGL_ALPHA_SIZE,8,
+                    EGL14.EGL_DEPTH_SIZE,if(samples>0)24 else 16,
+                    EGL14.EGL_SAMPLE_BUFFERS,if(samples>0)1 else 0,EGL14.EGL_SAMPLES,samples,EGL14.EGL_NONE)
+                val configs=arrayOfNulls<EGLConfig>(1);val n=IntArray(1)
+                if(!EGL14.eglChooseConfig(d,options,0,configs,0,1,n,0)||n[0]==0)continue
+                val candidate=EGL14.eglCreateContext(d,configs[0],EGL14.EGL_NO_CONTEXT,intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION,3,EGL14.EGL_NONE),0)
+                if(candidate==EGL14.EGL_NO_CONTEXT)continue
+                val window=EGL14.eglCreateWindowSurface(d,configs[0],nativeSurface,intArrayOf(EGL14.EGL_NONE),0)
+                if(window!=EGL14.EGL_NO_SURFACE && EGL14.eglMakeCurrent(d,window,window,candidate)){
+                    c=candidate;s=window;break
+                }
+                if(window!=EGL14.EGL_NO_SURFACE)EGL14.eglDestroySurface(d,window)
+                EGL14.eglDestroyContext(d,candidate)
+            }
+            check(c!=EGL14.EGL_NO_CONTEXT && s!=EGL14.EGL_NO_SURFACE){ "Unable to start an OpenGL ES 3 texture window" }
             EGL14.eglSwapInterval(d,1)
             scene=TempleScene(assets)
             ready(null);announced=true

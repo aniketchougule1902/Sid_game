@@ -26,6 +26,8 @@ internal class Program(v:String,f:String) {
 
 internal class Maps(assets:AssetManager){
     private val ids=IntArray(3)
+    private val panorama=IntArray(1)
+    private var hasSky=false
     init{
         val names=listOf("stone","moss","metal","wood","cloth","crystal");val types=listOf("albedo","normal","roughness")
         glGenTextures(3,ids,0)
@@ -46,9 +48,22 @@ internal class Maps(assets:AssetManager){
             glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR)
             glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_REPEAT);glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_REPEAT);glGenerateMipmap(GL_TEXTURE_2D_ARRAY)
         }
+        // Keep the map in world coordinates. Mip levels also approximate rough specular reflections.
+        glGenTextures(1,panorama,0);glBindTexture(GL_TEXTURE_2D,panorama[0])
+        val pano=try{assets.open("flutter_assets/assets/materials/cinematic_sky.webp").use{BitmapFactory.decodeStream(it)}}catch(_:Exception){null}
+        val env=pano?:Bitmap.createBitmap(2,1,Bitmap.Config.ARGB_8888).apply{eraseColor(0xff829497.toInt())}
+        val rgba=if(env.config!=Bitmap.Config.ARGB_8888)env.copy(Bitmap.Config.ARGB_8888,false) else env
+        val bytes=ByteBuffer.allocateDirect(rgba.width*rgba.height*4)
+        rgba.copyPixelsToBuffer(bytes);bytes.position(0)
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,rgba.width,rgba.height,0,GL_RGBA,GL_UNSIGNED_BYTE,bytes)
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);glGenerateMipmap(GL_TEXTURE_2D)
+        hasSky=pano!=null
+        if(rgba!==env)rgba.recycle();env.recycle()
     }
     fun bind(){for(i in ids.indices){glActiveTexture(GL_TEXTURE0+i);glBindTexture(GL_TEXTURE_2D_ARRAY,ids[i])}}
-    fun close(){glDeleteTextures(3,ids,0)}
+    fun bindSky(p:Program){glActiveTexture(GL_TEXTURE0+4);glBindTexture(GL_TEXTURE_2D,panorama[0]);glUniform1i(p.u("uEnv"),4);glUniform1f(p.u("uHasEnv"),if(hasSky)1f else 0f)}
+    fun close(){glDeleteTextures(3,ids,0);glDeleteTextures(1,panorama,0)}
 }
 internal class Shadow {
     val depth=IntArray(1);val fb=IntArray(1);val size=1536
@@ -87,7 +102,9 @@ internal const val WORLD_F="""#version 300 es
 precision highp float;precision highp sampler2DArray;
 in vec3 wPos,wNormal,col;in vec2 uv;in vec4 lightPos;flat in int material;
 out vec4 frag;
-uniform sampler2DArray uAlbedo,uNormal,uRough;uniform sampler2D uShadow;
+uniform sampler2DArray uAlbedo,uNormal,uRough;uniform mat4 uShadowVP;uniform sampler2D uShadow,uEnv;uniform float uHasEnv;
+vec2 sphereUV(vec3 r){return vec2(.5+atan(r.z,r.x)*.15915494,.5-asin(clamp(r.y,-1.,1.))*.31830989);}
+
 uniform vec3 uEye,uSky,uSun,uHero,uAfter;uniform float uTime,uOverview,uRealm,uAge;
 const vec3 L=vec3(-.436436,.872872,-.218218);
 float pcf(vec3 n){
@@ -118,6 +135,7 @@ void main(){
    float lines=exp(-3.6*min(grid.x,grid.y))*pow(max(0.,sin(q.x*.7+q.y*.5)),2.);
    vec3 color=mix(vec3(.012,.043,.043),uSky*.53+.014,f*.88+.08)*oc;
    float g=pow(max(dot(rr,normalize(vec3(-.40,.34,-.84))),0.),26.);
+   if(uHasEnv>.5){vec3 radiance=pow(textureLod(uEnv,sphereUV(rr),2.3).rgb,vec3(2.2));color=mix(color,radiance*oc,.10+.63*f);}
    color+=vec3(.92,.61,.23)*(g*.29+lines*.013);
    color+=vec3(.07,.23,.17)*exp(-dot(grid,grid)*.23)*(.12+.25*f);
    float dist=length(uEye-wPos);color=mix(color,uSky*.25,clamp((dist-19.)/100.,0.,.58));
@@ -139,6 +157,14 @@ void main(){
    float damp=smoothstep(.11,.72,quarry)*floorSurface*(uRealm<.5?.89:(uRealm<1.5?.62:.18));
    base*=1.-.37*damp;rough=mix(rough,.16,damp);metal+=damp*.13;
  }
+ if(material==10){
+   float zoom=min(fwidth(uv.x)+fwidth(uv.y),1.);
+   float pores=texture(uRough,vec3(uv*3.7,3.)).r;
+   float fold=sin(uv.y*27.+3.*sin(uv.x*8.1));
+   base*=.72+.35*pores+.075*fold;
+   n=mappedNormal(n,normalize(vec3(.08*fold,(pores-.5)*.75,1.)));
+   rough=clamp(.49+.16*pores+.10*zoom,.43,.8);metal=.015;
+ }
  if(material==8){
    if(!gl_FrontFacing)n=-n;float stripe=1.-smoothstep(.014,.029,abs(abs(uv.x-.5)-.36));
    float lozenge=abs(uv.x-.5)*2.9+abs(uv.y-.43)*3.8;
@@ -153,22 +179,44 @@ void main(){
  vec3 f0=mix(vec3(.043),base,metal);vec3 F=f0+(1.-f0)*pow(1.-hv,5.);
  vec3 spec=d*g*F/max(4.*nv*nl,.001);
  float sh=uOverview>.5?1.:pcf(n);
- vec3 ambient=mix(vec3(.025,.041,.054),uSky*.47+vec3(.061),n.y*.5+.5);
+ vec3 ambient=mix(vec3(.060,.051,.044),vec3(.106,.117,.135)+uSky*.30,n.y*.5+.5);
  float ao=.65+.35*smoothstep(-2.,1.3,wPos.y);
  vec2 roomLocal=abs(mod(wPos.xz+7.,14.)-7.);
  float corner=length(roomLocal-vec2(3.82));
  float contact=exp(-corner*corner*1.5)*exp(-max(0.,wPos.y)*3.);
- ao*=1.-.28*contact;
+ ao*=1.-.36*contact;
+ // Contact below the travelling explorer, blended with the directional shadow rather than stamped on vertical walls.
+ float sole=dot((wPos.xz-uHero.xz)*vec2(1.9,1.34),(wPos.xz-uHero.xz)*vec2(1.9,1.34));
+ ao*=1.-.57*exp(-sole*4.)*floorSurface*(1.-uOverview);
+ // Opaque stone and metal receive diffuse skylight but lose indirect illumination in deep shade.
+ ao*=mix(.77,1.,sh);
  vec3 c=base*ambient*ao+(base*(1.-metal)*.68+spec)*uSun*nl*(.06+sh*.94);
  // Subtle grazing sky reflection along worn lips of stone and bronze.
  c+=uSky*(.05+.22*metal)*pow(1.-nv,3.)*(.5+n.y*.35);
  vec3 toLamp=(uHero+vec3(.38,1.14,.18))-wPos;float ld=length(toLamp);
  c+=base*vec3(.95,.43,.13)*max(dot(n,normalize(toLamp)),.12)/(1.+.85*ld*ld);
  vec2 local=mod(wPos.xz+7.,14.)-7.;
- vec3 toTorch=vec3(3.82-abs(local.x),2.14-wPos.y,3.82-abs(local.y));
- float td=length(toTorch);
- c+=base*vec3(1.,.54,.18)*(.83+.17*sin(uTime*3.4+floor(wPos.x*.07)))/(1.+.57*td*td);
- if(material==7)c=col*(2.35+.13*sin(uTime*2.+wPos.y*2.));
+ // Two actual braziers on opposite corners; metal and wet surfaces reflect each source separately.
+ if(uOverview<.5){
+   for(int j=0;j<2;j++){
+    float signCorner=float(j)*2.-1.;
+    vec3 toTorch=vec3(signCorner*3.82-local.x,2.07-wPos.y,signCorner*3.82-local.y);
+    float dd=dot(toTorch,toTorch);vec3 ldv=toTorch*inversesqrt(max(.0001,dd));
+    float diffuse=max(dot(n,ldv),0.);
+    float flare=(.95+.040*sin(uTime*5.4+signCorner*13.)+.018*sin(uTime*11.6+local.x*.05))/(1.+dd*1.18);
+    float bz=mix(75.,4.,rough);float glint=pow(max(dot(n,normalize(ldv+v)),0.),bz)*(bz+2.)*.088;
+    c+=vec3(1.,.47,.15)*flare*(base*(.095+1.42*diffuse)+f0*glint*diffuse);
+   }
+ }
+ if(material==7){
+   // Keep overview and wayfinding colors legible, while making diegetic lamps read as luminous glass rather than flat neon.
+   float facing=max(dot(n,v),0.),edge=pow(1.-facing,2.);
+   float cold=step(col.r*1.22,col.g)*step(col.r*1.12,col.b);
+   vec3 glass=mix(col,mix(vec3(.15,.28,.20),vec3(.46,.60,.38),clamp(col.g,0.,1.)),cold*.76*(1.-uOverview));
+   float wick=.98+.02*sin(uTime*2.9+wPos.y*6.);
+   vec3 shade=glass*(.20+.60*nl*sh+.26*edge)+vec3(.84,.76,.59)*pow(nh,44.)*.48;
+   c=mix(shade*wick,col*1.65,uOverview);
+ }
  if(material==5){float fres=pow(1.-nv,2.);c+=base*(.18+.9*fres)+uSky*vec3(.11,.20,.29)*fres;}
  // Thin, expanding afterimage printed on the stone only after a completed traversal.
  if(uAge<1.8 && uOverview<.5 && abs(uAfter.y)>.5){
@@ -177,6 +225,11 @@ void main(){
    c+=(uAfter.y>0.?vec3(.19,.76,.57):vec3(.94,.27,.08))*band*.95;
  }
  // Consistent bounced fill beneath heroic silhouettes, with a little sky on wetted surfaces.
+ if(uHasEnv>.5 && uOverview<.5 && (material==2 || (floorSurface>.20 && rough<.48))){
+   vec3 rr=reflect(-v,n);vec3 incident=pow(textureLod(uEnv,sphereUV(rr),2.+rough*6.).rgb,vec3(2.2));
+   vec3 fres=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
+   c+=incident*fres*ao*(.28+.72*sh);
+ }
  c+=floorSurface*uSky*(1.-rough)*(1.-rough)*(.19+.46*pow(1.-nv,2.));
  float dist=length(uEye-wPos);
  float fog=(1.-exp(-dist*mix(.017,.00065,uOverview)))*.43;
@@ -186,7 +239,19 @@ void main(){
    float streak=.5+.5*sin(wPos.x*.46+wPos.z*.19+.33*sin(wPos.z*.80));
    c*=mix(.64,1.08,smoothstep(.18,.87,streak));
  }
- c=mix(c,uSky*.42,fog);
+ vec3 haze=mix(vec3(.17,.18,.19),uSky,.38);
+ // Three stratified samples in the actual shadow map: sunlight enters only unoccluded segments.
+ if(uOverview<.5 && dist>.5){
+   float lit=0.;
+   for(int i=0;i<3;i++){
+    float a=(float(i)+.50)/3.;vec3 pos=mix(uEye,wPos,a);
+    vec4 lp=uShadowVP*vec4(pos,1.);vec3 suv=lp.xyz/lp.w*.5+.5;
+    float occ=1.;if(all(greaterThan(suv,vec3(0.))) && all(lessThan(suv,vec3(1.))))occ=step(suv.z-.0008,texture(uShadow,suv.xy).r);
+    lit+=occ*exp(-max(pos.y-1.,0.)*.18);
+   }
+   haze+=vec3(.16,.112,.053)*(lit/3.)*(.28+pow(max(dot(-v,L),0.),4.));
+ }
+ c=mix(c,haze,fog);
  // Print-like split tone keeps warm metal and cool stone distinguishable on a small display.
  vec3 film=pow(tone(max(c,vec3(.0001))),vec3(.4545));
  float weight=.5+.5*(1.-uOverview);float lum=dot(film,vec3(.2126,.7152,.0722));
@@ -200,7 +265,7 @@ void main(){vec2 a=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));p=a*2.-1
 """
 internal const val SKY_F="""#version 300 es
 precision highp float;
-in vec2 p;out vec4 frag;uniform mat4 uInv;uniform vec3 uEye,uSky,uSun;uniform float uTime,uOverview,uRealm;
+in vec2 p;out vec4 frag;uniform sampler2D uEnv;uniform float uHasEnv;uniform mat4 uInv;uniform vec3 uEye,uSky,uSun;uniform float uTime,uOverview,uRealm;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 s){return noise(s)*.54+noise(s*2.07)*.28+noise(s*4.19)*.13+noise(s*8.4)*.05;}
@@ -234,6 +299,12 @@ void main(){
  float mist=fbm(ray.xz*4.+uEye.xz*.018+vec2(uTime*.006,0.));
  sky=mix(sky,uSky*(.37+.42*mist),(1.-smoothstep(-.70,-.05,y)));
  sky=mix(sky,uSky*.37+.12*vec3(mist),uOverview*.68);
+ if(uHasEnv>.5 && uOverview<.5){
+    vec2 eq=vec2(.5+atan(ray.z,ray.x)*.15915494,.5-asin(clamp(y,-1.,1.))*.31830989);
+    vec3 plate=pow(textureLod(uEnv,eq,0.).rgb,vec3(1.54));
+    vec3 grade=uRealm<.5?vec3(.98,.98,1.):(uRealm<1.5?vec3(.76,.82,1.):vec3(1.,.85,.71));
+    sky=mix(plate*grade,sky,.04+.08*(1.-smoothstep(-.4,.15,y)));
+ }
  float vign=1.-.17*dot(p*vec2(.68,.56),p*vec2(.68,.56));frag=vec4(pow(max(vec3(.0002),sky*vign),vec3(.65)),1.);
 }
 """
@@ -263,10 +334,19 @@ void main(){
 """
 internal const val GLOW_F="""#version 300 es
 precision mediump float;
-in vec3 color;in float strength;flat in int kind;out vec4 frag;
+in vec3 color;in float strength;flat in int kind;out vec4 frag;uniform highp float uTime;
 void main(){
  vec2 v=gl_PointCoord*2.-1.;float d=dot(v,v);if(d>1.)discard;
  if(kind==3){vec2 h=v*vec2(.93,2.66);float haze=exp(-2.9*dot(h,h))*(1.-smoothstep(.45,1.,d));frag=vec4(color*strength*haze,0.);return;}
+ if(kind==0){
+   // Narrow irregular incandescent wick, orange mantle and optically soft halo. All terms fade to zero at the sprite edge.
+   float y=-v.y;float drift=sin(uTime*7.1+y*19.)*.025+sin(uTime*4.7+y*11.)*.018;
+   float width=.078*(1.-smoothstep(-.1,.52,y))+.007;
+   float mantle=exp(-pow((v.x-drift*max(0.,y)) / width,2.)-pow((y-.035)/.24,2.));
+   float wick=exp(-pow(v.x/.030,2.)-pow((y+.03)/.095,2.));
+   float halo=exp(-d*9.)*(1.-smoothstep(.36,.96,d));
+   frag=vec4(strength*(color*(.44*halo+1.08*mantle)+vec3(1.,.82,.43)*wick),0.);return;
+ }
  float light=kind==0?exp(-4.6*d)*(1.-smoothstep(.48,1.,d)):exp(-6.5*d)*(1.-d);
  frag=vec4(color*strength*light,0.);
 }

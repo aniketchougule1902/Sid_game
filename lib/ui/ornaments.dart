@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'astrolabe.dart';
+import 'material_finish.dart';
+export 'material_finish.dart';
 
 const gold = Color(0xffe4ca8a);
 const bone = Color(0xfff2eee1);
@@ -78,21 +80,26 @@ class SigilButton extends StatelessWidget {
             child:SizedBox.square(dimension:48,child:CustomPaint(painter:const RelicBezel(),child:Icon(icon,color:bone,size:21)))))));
 }
 
-class SealAction extends StatelessWidget {
+class SealAction extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData icon;
   const SealAction(this.label,this.onPressed,{super.key,this.icon=Icons.chevron_right_rounded});
+  @override State<SealAction> createState()=>_SealActionState();
+}
+class _SealActionState extends State<SealAction>{
+  bool _pressed=false;
   @override Widget build(BuildContext context) {
-    const wide=true;
-    const shape=StadiumBorder(side:BorderSide(color:brass,width:1.5));
-    return Semantics(identifier:gameControlId(label),container:true,button:true,enabled:onPressed!=null,child:Material(
-      color:onPressed==null ? const Color(0xff64665b):(wide?jadeDark:gold),shape:shape,clipBehavior:Clip.antiAlias,
-      child:InkWell(onTap:onPressed,child:ConstrainedBox(constraints:const BoxConstraints(minHeight:52),
-        child:Padding(padding:const EdgeInsets.symmetric(horizontal:22,vertical:12),child:Row(mainAxisSize:MainAxisSize.min,children:[
-          Flexible(child:Text(label.toUpperCase(),maxLines:2,style:TextStyle(color:wide?brassLight:ink,fontSize:13,letterSpacing:1.65,fontWeight:FontWeight.w800))),
-          const SizedBox(width:24),Icon(icon,color:wide?brassLight:ink,size:21),
-        ]))))));
+    final active=widget.onPressed!=null;
+    return Semantics(identifier:gameControlId(widget.label),container:true,button:true,enabled:active,
+      child:Material(color:Colors.transparent,shape:const StadiumBorder(),clipBehavior:Clip.antiAlias,
+        child:InkWell(onTap:widget.onPressed,onHighlightChanged:(v)=>setState(()=>_pressed=v),
+          child:CustomPaint(painter:MaterialFinish(enabled:active,pressed:_pressed),
+            child:ConstrainedBox(constraints:const BoxConstraints(minHeight:52),child:Padding(padding:const EdgeInsets.symmetric(horizontal:22,vertical:12),
+              child:Row(mainAxisSize:MainAxisSize.min,children:[
+                Flexible(child:Text(widget.label.toUpperCase(),maxLines:2,style:TextStyle(color:active?bone:mist,fontFamily:'ArchiveSerif',fontSize:15,letterSpacing:1.4,fontWeight:FontWeight.w700,shadows:const [Shadow(color:Colors.black,blurRadius:2,offset:Offset(0,1))]))),
+                const SizedBox(width:24),Icon(widget.icon,color:brassLight,size:20),
+              ])))))));
   }
 }
 
@@ -101,13 +108,13 @@ class GhostAction extends StatelessWidget {
   final VoidCallback onPressed;
   final IconData? icon;
   const GhostAction(this.label,this.onPressed,{super.key,this.icon});
-  @override Widget build(BuildContext context)=>Semantics(identifier:gameControlId(label),container:true,child:TextButton(
+  @override Widget build(BuildContext context)=>Semantics(identifier:gameControlId(label),container:true,child:FinishedPlate(radius:26,child:TextButton(
     style:TextButton.styleFrom(foregroundColor:bone,minimumSize:const Size(48,48),
-        padding:const EdgeInsets.symmetric(horizontal:8),shape:const StadiumBorder(side:BorderSide(color:brass,width:.8)),backgroundColor:const Color(0xcc152923)),
+        padding:const EdgeInsets.symmetric(horizontal:8),shape:const StadiumBorder(),backgroundColor:Colors.transparent),
     onPressed:onPressed,child:Row(mainAxisSize:MainAxisSize.min,mainAxisAlignment:MainAxisAlignment.center,children:[
-      if(icon!=null)...[Icon(icon,size:18),const SizedBox(width:8)],
+      if(icon!=null)...[Icon(icon,size:18,color:brassLight),const SizedBox(width:8)],
       Flexible(child:Text(label,style:const TextStyle(letterSpacing:.5,fontSize:14,fontWeight:FontWeight.w500)))
-    ])));
+    ]))));
 }
 
 class SceneScrim extends StatelessWidget {

@@ -86,7 +86,7 @@ internal class TempleScene(assets:AssetManager){
             }
             fun lightRoom(r:Room,dirs:Set<Int>){
                 archive.dress(b,r,dirs);bellAnchors.add(V(r.x-2.86f,2.34f,r.z-3.05f))
-                for(sign in intArrayOf(-1,1))mote(r.x+sign*3.82f,2.22f,r.z+sign*3.82f,V(1f,.54f,.18f),2.15f,.42f,0f)
+                for(sign in intArrayOf(-1,1))mote(r.x+sign*3.82f,2.02f,r.z+sign*3.82f,V(1f,.54f,.18f),2.15f,.78f,0f)
                 val rand=kotlin.random.Random(seed+r.id*251)
                 val tint=when(realm){0->V(.71f,1f,.71f);1->V(.75f,.61f,1f);else->V(1f,.72f,.32f)}
                 // Wind-borne ground haze, paper dust and upward sparks are separate particle species.
@@ -119,7 +119,7 @@ internal class TempleScene(assets:AssetManager){
                     for(d in r.doors.keys)ar.bridge(b,r,d,true,false)
                 }
             }else if(c!=null){
-                archive.hall(b,c);ar.room(b,c,c.doors.keys,true);lightRoom(c,c.doors.keys)
+                archive.hall(b,c);archive.enclosure(b,c);ar.room(b,c,c.doors.keys,true);lightRoom(c,c.doors.keys)
                 for(d in c.doors.keys){addGate(c,d);if(travel?.int("dir")!=d)ar.bridge(b,c,d,false,true,true)}
                 if(travel!=null){
                     val origin=rooms[travel.int("fromId")]?:c;val dest=rooms[travel.int("toId")]
@@ -155,7 +155,7 @@ internal class TempleScene(assets:AssetManager){
         original.animate(model,if(hero?.get("walking")==true && !cinematic)"Walk" else "Idle",walkClock)
         val aspect=w.toFloat()/maxOf(1,h)
         val sweep=if(reduced || travel==null || isWrong)0f else sin(3.14159265f*progress.coerceIn(0f,1f)).let{it*it}
-        val pov=if(overview)39f else if(cinematic)40.5f else (if(aspect<.85f)55f else 54f)+1.0f*sweep
+        val pov=if(overview)39f else if(cinematic)40.5f else (if(aspect<.85f)55f else 61f)+1.0f*sweep
         var desiredTarget:V;var desiredEye:V
         if(overview && rooms.isNotEmpty()){
             val minX=rooms.values.minOf{it.x};val maxX=rooms.values.maxOf{it.x};val minZ=rooms.values.minOf{it.z};val maxZ=rooms.values.maxOf{it.z}
@@ -171,8 +171,8 @@ internal class TempleScene(assets:AssetManager){
             desiredEye=V(sin(a)*dist,2.75f+.20f*cos(t*.16f)+1.10f*(1f-dissolve),cos(a)*dist+1.80f)
             desiredTarget=V(-.28f,1.80f+.22f*(1f-dissolve),-.75f)
         }else{
-            val portrait=aspect<.85f;val back=if(portrait)10.5f else 7.55f
-            val up=if(portrait)5.35f else 4.65f
+            val portrait=aspect<.85f;val back=if(portrait)10.5f else if(2 in (c?.doors?.keys?:emptySet()))6.75f else 4.38f
+            val up=if(portrait)5.35f else if(2 in (c?.doors?.keys?:emptySet()))3.16f else 2.42f
             val fit=max(1f,.48f/aspect)
             // At a decision point keep side doors in frame. During the crossing lower a dolly beside the actor,
             // returning to the exact same composition before the next choice. No sudden compass rotation.
@@ -180,8 +180,8 @@ internal class TempleScene(assets:AssetManager){
             val lookX=DX[dir]*.64f*sweep;val lookZ=DZ[dir]*.64f*sweep
             val ds=c?.doors?.keys?:emptySet()
             val bias=if(ds.isEmpty())0f else ds.sumOf{DX[it]}.toFloat()/ds.size
-            desiredTarget=V(heroX+lookX+bias*1.55f,1.30f+.11f*sweep,heroZ-1.65f+lookZ)
-            desiredEye=V(heroX-3.15f+.34f*sweep,up*fit-.78f*sweep,heroZ+back*fit-1.05f*sweep)
+            desiredTarget=V(heroX+lookX+bias*(if(portrait)1.55f else .72f), (if(portrait)1.30f else 1.70f)+.11f*sweep,heroZ-(if(portrait)1.65f else 2.40f)+lookZ)
+            desiredEye=V(heroX-(if(portrait)3.15f else 1.04f)+.34f*sweep,up*fit-.52f*sweep,heroZ+back*fit-.72f*sweep)
             // Fit only currently selectable door thresholds (not future rooms), without swinging the compass.
             // A single close framing is not enough for narrow phones when east and west are both available.
             if(portrait && c!=null && ds.isNotEmpty()){
@@ -222,9 +222,9 @@ internal class TempleScene(assets:AssetManager){
             glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(1.5f,2.5f);drawModels(depth,true);glDisable(GL_POLYGON_OFFSET_FILL)
         }
         glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(0,0,w,h);glDepthMask(true);glClear(GL_DEPTH_BUFFER_BIT or GL_COLOR_BUFFER_BIT)
-        glDisable(GL_DEPTH_TEST);glDepthMask(false);sky.use();sky.mat("uInv",inv);sky.vec("uEye",eye)
+        glDisable(GL_DEPTH_TEST);glDepthMask(false);sky.use();maps.bindSky(sky);sky.mat("uInv",inv);sky.vec("uEye",eye)
         glUniform1f(sky.u("uRealm"),realm.toFloat());sky.vec("uSky",skyColors[realm]);sky.vec("uSun",sunColors[realm]);glUniform1f(sky.u("uTime"),t);glUniform1f(sky.u("uOverview"),if(overview)1f else 0f);glDrawArrays(GL_TRIANGLES,0,3)
-        glDepthMask(true);glEnable(GL_DEPTH_TEST);world.use();world.mat("uVP",vp);world.mat("uShadowVP",lightVP)
+        glDepthMask(true);glEnable(GL_DEPTH_TEST);world.use();maps.bindSky(world);world.mat("uVP",vp);world.mat("uShadowVP",lightVP)
         maps.bind();glActiveTexture(GL_TEXTURE3);glBindTexture(GL_TEXTURE_2D,shadow.depth[0])
         for((i,s) in listOf("uAlbedo","uNormal","uRough","uShadow").withIndex())glUniform1i(world.u(s),i)
         world.vec("uAfter",impulse);glUniform1f(world.u("uAge"),(clock-impulseTime).coerceIn(0f,8f));glUniform1f(world.u("uRealm"),realm.toFloat());world.vec("uEye",eye);world.vec("uSky",skyColors[realm]);world.vec("uSun",sunColors[realm]);world.vec("uHero",V(heroX,0f,heroZ))

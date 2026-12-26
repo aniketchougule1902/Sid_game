@@ -40,9 +40,8 @@ class _GameHudState extends State<GameHud> {
         ]);
         final right=Column(children:[
           Expanded(child:Stack(fit:StackFit.expand,children:[
-            if(_chart) Container(decoration:BoxDecoration(color:const Color(0xf51a2727),border:Border.all(color:brass,width:.8)),
-              padding:const EdgeInsets.all(12),child:CustomPaint(painter:_MapPainter(c.maze),
-                child:Semantics(image:true,label:'North-up map. Start is the green circle, exit is the gold diamond.',child:const SizedBox.expand()))),
+            if(_chart) FinishedPlate(radius:5,child:Padding(padding:const EdgeInsets.all(12),child:CustomPaint(painter:_MapPainter(c.maze),
+                child:Semantics(image:true,label:'North-up map. Start is the green circle, exit is the gold diamond.',child:const SizedBox.expand())))),
             Positioned(top:5,right:5,child:SigilButton(_chart?'3D view':'Read map',_chart?Icons.view_in_ar:Icons.map_outlined,()=>setState(()=>_chart=!_chart))),
           ])),
           const SizedBox(height:5),
@@ -50,7 +49,7 @@ class _GameHudState extends State<GameHud> {
           GhostAction(c.study?'Begin run':'I’m ready',widget.onSkip,icon:Icons.play_arrow_rounded),
         ]);
         return Padding(padding:const EdgeInsets.all(13),child:Flex(direction:wide?Axis.horizontal:Axis.vertical,children:[
-          SizedBox(width:wide?b.maxWidth*.29-13:b.maxWidth-26,child:Material(color:const Color(0xdf132523),child:Padding(padding:const EdgeInsets.all(7),child:left))),
+          SizedBox(width:wide?b.maxWidth*.29-13:b.maxWidth-26,child:FinishedPlate(radius:7,child:Padding(padding:const EdgeInsets.all(7),child:left))),
           const SizedBox(width:8,height:8),Expanded(child:right),
         ]));
       })),
@@ -143,10 +142,8 @@ class _WideGateSeals extends StatelessWidget {
                   Icon(Icons.door_front_door_outlined,size:diameter*.48,color:brassLight),
                   Align(alignment:const Alignment(0,.61),child:Icon(arrows[i],size:diameter*.35,color:bone)),
                 ])))),
-              Container(width:tileWidth,padding:const EdgeInsets.symmetric(vertical:4,horizontal:2),
-                decoration:BoxDecoration(color:const Color(0xe01b2923),border:Border.all(color:brass,width:.75),borderRadius:BorderRadius.circular(3)),
-                child:ExcludeSemantics(child:Text('${cardinal[i].toUpperCase()} GATE',textAlign:TextAlign.center,maxLines:1,
-                  style:lettering(size:diameter>=76?10:8,color:brassLight,spacing:0)))),
+              SizedBox(width:tileWidth,child:FinishedPlate(radius:3,child:Padding(padding:const EdgeInsets.symmetric(vertical:4,horizontal:2),child:ExcludeSemantics(child:Text('${cardinal[i].toUpperCase()} GATE',textAlign:TextAlign.center,maxLines:1,
+                  style:lettering(size:diameter>=76?10:8,color:brassLight,spacing:0)))))),
             ]))))))),
     ]));
   }

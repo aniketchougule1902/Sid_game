@@ -106,8 +106,14 @@ internal class Architect(val realm:Int,val seed:Int){
         b.shaft(x,.03f,z,.51f,.49f,.25f,cream,8);b.shaft(x,.28f,z,.38f,.23f,.23f,rock,8)
         b.shaft(x,.51f,z,.23f,.18f,.82f,rock,8);b.shaft(x,1.27f,z,.25f,.29f,.14f,gold,8)
         b.shaft(x,1.4f,z,.22f,.43f,.27f,iron,12);b.shaft(x,1.67f,z,.45f,.38f,.07f,gold,12)
-        b.shaft(x,1.71f,z,.29f,.15f,.41f,amber,9);b.shaft(x,2.10f,z,.16f,.0f,.38f,Pig(1f,.31f,.055f,7),7)
-        for(i in 0..3){val a=i*1.5708f;b.beam(V(x+.38f*cos(a),1.70f,z+.38f*sin(a)),V(x+.25f*cos(a),2.15f,z+.25f*sin(a)),.055f,.065f,gold)}
+        // Hot coals below the animated flame particle, not a solid emission triangle.
+        for(k in 0..8){
+            val a=k*2.399963f;val rad=.07f+(.11f*(k%3))
+            val xx=x+rad*cos(a);val zz=z+rad*sin(a)
+            b.shaft(xx,1.70f,zz,.079f,.031f,.073f+.026f*(k%3),Pig(.88f,.18f,.026f,7),7,a)
+            b.shaft(xx,1.69f,zz,.11f,.083f,.048f,iron.tone(.35f),7,a)
+        }
+        for(i in 0..7){val a=i*.7853982f;b.beam(V(x+.38f*cos(a),1.70f,z+.38f*sin(a)),V(x+.30f*cos(a),1.94f,z+.30f*sin(a)),.038f,.048f,iron)}
     }
     private fun marker(b:MeshBuilder,x:Float,z:Float,start:Boolean){
         // Large physical S/E in the overhead survey; the labels remain legible at phone scale.
