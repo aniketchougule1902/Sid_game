@@ -29,9 +29,9 @@ internal class Maps(assets:AssetManager){
     init{
         val names=listOf("stone","moss","metal","wood","cloth","crystal");val types=listOf("albedo","normal","roughness")
         glGenTextures(3,ids,0)
-        val size=512
+        val size=1024
         for(t in types.indices){
-            glBindTexture(GL_TEXTURE_2D_ARRAY,ids[t]);glTexStorage3D(GL_TEXTURE_2D_ARRAY,10,GL_RGBA8,size,size,names.size)
+            glBindTexture(GL_TEXTURE_2D_ARRAY,ids[t]);glTexStorage3D(GL_TEXTURE_2D_ARRAY,11,GL_RGBA8,size,size,names.size)
             for(i in names.indices){
                 val file="flutter_assets/assets/materials/"+names[i]+"_"+types[t]+".png"
                 val bmp=try{assets.open(file).use{BitmapFactory.decodeStream(it)}}catch(_:Exception){null}
@@ -51,7 +51,7 @@ internal class Maps(assets:AssetManager){
     fun close(){glDeleteTextures(3,ids,0)}
 }
 internal class Shadow {
-    val depth=IntArray(1);val fb=IntArray(1);val size=1024
+    val depth=IntArray(1);val fb=IntArray(1);val size=1536
     init{
         glGenTextures(1,depth,0);glBindTexture(GL_TEXTURE_2D,depth[0]);glTexImage2D(GL_TEXTURE_2D,0,GL_DEPTH_COMPONENT24,size,size,0,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,null)
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST)
@@ -93,8 +93,8 @@ const vec3 L=vec3(-.436436,.872872,-.218218);
 float pcf(vec3 n){
  vec3 uvw=(lightPos.xyz/lightPos.w)*.5+.5;
  if(any(lessThan(uvw,vec3(.001)))||any(greaterThan(uvw,vec3(.999))))return 1.;
- float b=max(.0004,.0019*(1.-max(dot(n,L),0.)));float sum=0.;
- for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++)sum+=step(uvw.z-b,texture(uShadow,uvw.xy+vec2(x,y)*.00121).r);
+ float b=max(.00125,.00325*(1.-max(dot(n,L),0.)));float sum=0.;
+ for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++)sum+=step(uvw.z-b,texture(uShadow,uvw.xy+vec2(x,y)*(1.7/float(textureSize(uShadow,0).x))).r);
  return sum/9.;
 }
 vec3 mappedNormal(vec3 n,vec3 sampleN){
@@ -111,15 +111,15 @@ void main(){
  vec3 n=normalize(wNormal);vec3 v=normalize(uEye-wPos);
  if(material==9){
    vec2 p=wPos.xz;float t=uTime;float f=pow(1.-clamp(v.y,.0,1.),3.);
-   vec3 wn=normalize(vec3(.035*sin(p.y*3.9+p.x*.76-t*.51)+.023*sin(p.y*8.15-p.x*1.38+t*.61),1.,
-                          .075*sin(p.x*3.31+p.y*.88+t*.67)+.041*cos(p.x*5.82-p.y*1.54-t*.53)));
+   vec3 wn=normalize(vec3(.009*sin(p.y*3.9+p.x*.76-t*.51)+.007*sin(p.y*8.15-p.x*1.38+t*.61),1.,
+                          .021*sin(p.x*3.31+p.y*.88+t*.67)+.012*cos(p.x*5.82-p.y*1.54-t*.53)));
    vec3 rr=reflect(-v,wn);vec2 q=p+rr.xz*(5.2/max(.13,rr.y));vec2 grid=abs(mod(q,14.)-7.);
-   float oc=1.-.78*(1.-smoothstep(.65,1.35,length(grid)));
+   float oc=1.-.68*(1.-smoothstep(.60,1.25,length(grid)));
    float lines=exp(-3.6*min(grid.x,grid.y))*pow(max(0.,sin(q.x*.7+q.y*.5)),2.);
    vec3 color=mix(vec3(.012,.043,.043),uSky*.53+.014,f*.88+.08)*oc;
    float g=pow(max(dot(rr,normalize(vec3(-.40,.34,-.84))),0.),26.);
-   color+=vec3(.92,.61,.23)*(g*.79+lines*.027);
-   color+=vec3(.11,.45,.31)*exp(-dot(grid,grid)*.23)*(.28+.32*f);
+   color+=vec3(.92,.61,.23)*(g*.29+lines*.013);
+   color+=vec3(.07,.23,.17)*exp(-dot(grid,grid)*.23)*(.12+.25*f);
    float dist=length(uEye-wPos);color=mix(color,uSky*.25,clamp((dist-19.)/100.,0.,.58));
    frag=vec4(pow(tone(color),vec3(.4545)),1.);return;
  }
@@ -154,7 +154,11 @@ void main(){
  vec3 spec=d*g*F/max(4.*nv*nl,.001);
  float sh=uOverview>.5?1.:pcf(n);
  vec3 ambient=mix(vec3(.025,.041,.054),uSky*.47+vec3(.061),n.y*.5+.5);
- float ao=.76+.24*smoothstep(-2.,1.3,wPos.y);
+ float ao=.65+.35*smoothstep(-2.,1.3,wPos.y);
+ vec2 roomLocal=abs(mod(wPos.xz+7.,14.)-7.);
+ float corner=length(roomLocal-vec2(3.82));
+ float contact=exp(-corner*corner*1.5)*exp(-max(0.,wPos.y)*3.);
+ ao*=1.-.28*contact;
  vec3 c=base*ambient*ao+(base*(1.-metal)*.68+spec)*uSun*nl*(.06+sh*.94);
  // Subtle grazing sky reflection along worn lips of stone and bronze.
  c+=uSky*(.05+.22*metal)*pow(1.-nv,3.)*(.5+n.y*.35);
@@ -175,7 +179,8 @@ void main(){
  // Consistent bounced fill beneath heroic silhouettes, with a little sky on wetted surfaces.
  c+=floorSurface*uSky*(1.-rough)*(1.-rough)*(.19+.46*pow(1.-nv,2.));
  float dist=length(uEye-wPos);
- float fog=(1.-exp(-dist*mix(.014,.00065,uOverview)))*.43;
+ float fog=(1.-exp(-dist*mix(.017,.00065,uOverview)))*.43;
+ if(uOverview<.5)fog+=.18*(1.-smoothstep(-.1,1.6,wPos.y))*(1.-exp(-dist*.025));
  // The fractured arcade lets shafts of amber sunlight break up the broad courtyard.
  if(uOverview<.5 && material!=7){
    float streak=.5+.5*sin(wPos.x*.46+wPos.z*.19+.33*sin(wPos.z*.80));
@@ -207,8 +212,11 @@ void main(){
  float solar=max(dot(ray,normalize(vec3(-.58,.28,-.75))),0.);
  sky+=uSun*(.10*pow(solar,11.)+.44*pow(solar,220.)+1.8*smoothstep(.9985,.9995,solar));
  if(y<.25){
-  float ridge=fbm(vec2(az*9.,4.))*.23-.055;sky=mix(sky,uSky*.62,(1.-smoothstep(ridge-.002,ridge+.006,y)));
-  float nearR=fbm(vec2(az*13.+4.,2.))*.21-.17;sky=mix(sky,uSky*.33,(1.-smoothstep(nearR-.002,nearR+.004,y)));
+  float ridge=fbm(vec2(az*9.,4.))*.23-.055;
+  float distant=fbm(vec2(az*39.,y*11.));
+  vec3 distantHaze=uSky*(.58+.21*distant);
+  sky=mix(sky,distantHaze,(1.-smoothstep(ridge-.012,ridge+.019,y)));
+  float nearR=fbm(vec2(az*13.+4.,2.))*.21-.17;sky=mix(sky,uSky*(.28+.17*fbm(vec2(az*42.,y*18.))),(1.-smoothstep(nearR-.008,nearR+.015,y)));
  }
  // Distant cloud ocean is anchored to the world rather than to screen coordinates.
  if(y<-.015 && uOverview<.5){

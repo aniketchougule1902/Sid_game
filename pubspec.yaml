@@ -17,8 +17,25 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: ArchiveSerif
+      fonts:
+        - asset: assets/fonts/CormorantGaramond_400Regular.ttf
+        - asset: assets/fonts/CormorantGaramond_700Bold.ttf
+          weight: 700
+    - family: ArchiveMono
+      fonts:
+        - asset: assets/fonts/DMMono_400Regular.ttf
+    - family: ArchiveSans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans_400Regular.ttf
+        - asset: assets/fonts/IBMPlexSans_700Bold.ttf
+          weight: 700
   assets:
     - assets/art/
+    - assets/fonts/cormorant-garamond-OFL.txt
+    - assets/fonts/dm-mono-OFL.txt
+    - assets/fonts/ibm-plex-sans-OFL.txt
     - assets/materials/cloth_albedo.png
     - assets/materials/cloth_normal.png
     - assets/materials/cloth_roughness.png

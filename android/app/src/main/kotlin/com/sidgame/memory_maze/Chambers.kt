@@ -44,7 +44,20 @@ internal class Architect(val realm:Int,val seed:Int){
         for(i in -3..3)for(j in -3..3){
             val xx=i*1.25f+(if(j%2!=0).29f else 0f);val zz=j*1.25f
             if(abs(xx)+abs(zz)>7.37f)continue
-            b.cub(x+xx,.005f,z+zz,1.22f,.042f,1.219f,(if(rand.nextFloat()<.13f && realm==0)moss else cream).tone(.71f+.25f*rand.nextFloat()))
+            b.ashlar(x+xx,.005f,z+zz,1.22f,.042f,1.219f,(if(rand.nextFloat()<.13f && realm==0)moss else cream).tone(.62f+.31f*rand.nextFloat()),.022f+rand.nextFloat()*.047f)
+        }
+        // Overlapping chisel-cut stone courses around the perimeter; individual faces and mortar shade.
+        for(k in 0..7){
+            val a=(k+.5f)*.7853982f
+            for(course in 0..2){
+                val radius=4.68f-(course*.16f)
+                val side=V(-sin(a),0f,cos(a))
+                val o=V(x+radius*cos(a),-.45f-course*.48f,z+radius*sin(a))
+                for(col in -1..1){
+                    val pp=o+side*(col*1.04f+(if(course%2==0)0f else .09f))
+                    b.cub(pp.x,pp.y,pp.z,1.00f,.34f,.26f,rock.tone(.82f+rand.nextFloat()*.26f),a+1.5707963f)
+                }
+            }
         }
         b.ring(x,.052f,z,2.13f,.055f,gold);b.ring(x,.053f,z,1.95f,.035f,iron)
         b.shaft(x,.046f,z,.61f,.61f,.018f,rock,12)

@@ -1,16 +1,16 @@
-# The Meridian workshop: original surface library
+# Meridian surface workshop v2
 
-These textures were designed for the native Memory Maze chamber. There are no scanned, downloaded, marketplace or AI-image-service assets in this set. Each 512×512 repeat is synthesized independently from deterministic periodic fields, using layered physical surface features instead of painting highlights or photographing a lit surface.
+Six original **1024 × 1024 PBR tile sets** authored from deterministic, periodic surface/height fields. These are fresh 1K bakes with new geometric fields and surface details, not enlarged old images. No scans, stock assets, photographs or image generators are involved.
 
-| Runtime stem | What it depicts |
+| Set | Authored surface signals |
 | --- | --- |
-| `stone` | Cut limestone in alternating courses. Sunken grout, chipped bevels, local mineral beds and hairline cracks. |
-| `moss` | Fissured dark rock with olive moss fibers and desaturated patches of lichen. |
-| `metal` | Lathe-marked brass casting: exposed brown-gold brass gives way to green corrosion and small casting pits. |
-| `wood` | Quarter-cut oak with interrupted growth lines, longitudinal fibers, pin knots and pores. |
-| `cloth` | Dyed expedition cloth: alternating over/under warp and weft with spun fiber relief. |
-| `crystal` | Translucent-looking smoked teal mineral, lobed cleavage bands and pale inclusions; real-time lighting supplies the reflection highlights. |
+| stone | Four variable-length limestone courses, eroded and chipped joints, localized water film, calcite aggregate, pores, shell fragments, tool marks, and weathered algae in mortar. |
+| moss | Faulted slate with irregular rock faces, moss cushions, individual fronds and pale lichen islands. |
+| metal | Cast bronze with irregular verdigris, casting porosity, fine lathe grooves and a field of individual tapered hairline scratches. |
+| wood | Quarter-sawn wet oak with distorted grain around knots, medullary rays, open vessels and longitudinal splits. |
+| cloth | Alternating warp/weft relief, twisted fibers, lint and unevenly worn teal-dyed fabric. |
+| crystal | Smoky teal silicate with mineral inclusions, fine cleavage planes and variable surface polish. |
 
-Each stem has an `_albedo.png` (sRGB color, RGB8), `_normal.png` (linear tangent normal, OpenGL +Y convention, RGB8) and `_roughness.png` (linear roughness, mono8; white = rough). Use repeat sampling and mipmaps. There are no baked shadows, point lights or environment reflections in these maps. In particular the albedo is not an image of a final game screen. The native renderer determines which maps are sampled by each material and quality tier.
+**Channels:** albedo is color RGB8; tangent normal is linear RGB8 (+Y/OpenGL); roughness is linear gray8, white rough. Height, color and roughness reference the same surface structures. Lighting and reflections are calculated in the renderer, not painted into base color. Use repeat and mipmap sampling. A 1024 six-layer RGBA albedo/normal array plus R8 roughness array is approximately 72 MiB including mipmaps; a renderer using RGBA8 for all three requires 96 MiB. Choose a lower upload size on constrained GPUs.
 
-**Authoring:** Python 3, NumPy, SciPy and Pillow; run `python assets/materials/bake.py` from the project root. The seed is fixed in the source. This script is not required on a phone. Run `python assets/materials/validate.py` to check all PNG signatures, dimensions, seam discontinuities, normal vectors and the original portal's GLB geometry.
+From project root run `python assets/materials/bake.py` (Python 3, NumPy, SciPy, Pillow); pass material names to regenerate a subset. Run `python assets/materials/validate.py` for PNG, seam, normal-vector and existing portal geometry checks. No authoring tools are required on the device.

@@ -10,7 +10,7 @@ root=Path(__file__).resolve().parent
 for name in ['stone','moss','metal','wood','cloth','crystal']:
     for channel,mode in [('albedo','RGB'),('normal','RGB'),('roughness','L')]:
         f=root/f'{name}_{channel}.png'
-        with Image.open(f) as im: assert im.format=='PNG' and im.size==(512,512) and im.mode==mode; im.verify()
+        with Image.open(f) as im: assert im.format=='PNG' and im.size==(1024,1024) and im.mode==mode; im.verify()
         a=np.asarray(Image.open(f)).astype(np.float32);assert np.ptp(a)>12
         # A wrapped one-pixel step must look like an ordinary step. Do not force the ends
         # to identical pixels; that would double the endpoint and alter the weave spacing.

@@ -10,3 +10,10 @@ Original 1.0 campaign geometry and local progress schema remain compatible at so
 - The ARM64 APK build workflow runs all Flutter tests and verifies signing, offline permissions and bundled source asset hashes. An independent Android x86_64 emulator smoke workflow exercises actual screen controls, navigation, a physical gate crossing and the first chamber win, collecting screenshots and diagnostics.
 
 Device visuals, runtime audio and phone performance are not proven by host shader compilation or concept art. Verify the exact CI run and test on representative physical Android devices before production distribution.
+
+## High-detail pass
+
+- Native UI and campaign suite passed 46/46 both on hosted CI and locally for the approved landscape controls. After bundling OFL fonts, all seven targeted UI flow tests passed again.
+- Original character: 51,918 triangles, 17 materials and 11 articulated mesh batches, with seamless validated Idle and Walk animation. Actual production GLB loader rendered it on a host GLES3.2/EGL context without GL errors.
+- Original material suite: 18 new 1024×1024 maps, tested for tile continuity and normal vector integrity. Source authoring scripts and licensing notices are included.
+- Host renderer output shows the actual game geometry and materials, but is not a physical-handset performance measurement. The concept art is aspirational and is never presented as a gameplay screenshot.

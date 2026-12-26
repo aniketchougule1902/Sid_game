@@ -24,7 +24,7 @@ class MemoryMazeApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Memory Maze',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData.dark(useMaterial3: true).copyWith(
+    theme: ThemeData(useMaterial3: true, brightness: Brightness.dark, fontFamily: 'ArchiveSans').copyWith(
       scaffoldBackgroundColor: const Color(0xff0b1012),
       colorScheme: const ColorScheme.dark(
         primary: Color(0xffe8cf8d), onPrimary: Color(0xff1b1a13),

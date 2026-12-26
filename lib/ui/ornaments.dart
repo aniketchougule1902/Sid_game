@@ -11,10 +11,10 @@ const realmColors = [Color(0xffa3dbbe), Color(0xffc9b8eb), Color(0xfff2b28c)];
 const numerals = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 
 TextStyle lettering({double size=10, Color color=gold, double spacing=2.2}) =>
-    TextStyle(fontFamily:'monospace',fontSize:size, letterSpacing:spacing, fontWeight:FontWeight.w700,
+    TextStyle(fontFamily:'ArchiveMono',fontSize:size, letterSpacing:spacing, fontWeight:FontWeight.w700,
         color:color, height:1.3, shadows:const [Shadow(color:Colors.black,blurRadius:5)]);
-TextStyle display(double size,{Color color=bone}) => TextStyle(fontFamily:'serif',
-    fontSize:size, color:color, fontWeight:FontWeight.w500, height:1.03,
+TextStyle display(double size,{Color color=bone}) => TextStyle(fontFamily:'ArchiveSerif',
+    fontSize:size, color:color, fontWeight:FontWeight.w700, height:1.03,
     letterSpacing:-.7, shadows:const [Shadow(color:Color(0x66000000),blurRadius:12)]);
 const detail = TextStyle(color:mist,fontSize:14,height:1.5,letterSpacing:.15);
 

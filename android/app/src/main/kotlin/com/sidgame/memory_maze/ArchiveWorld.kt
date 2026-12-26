@@ -239,6 +239,15 @@ internal class ArchiveWorld(val realm:Int,val seed:Int) {
                 val b0=face(t,inner,.49f);val b1=face(t,outer,.49f);val b2=face(u,outer,.49f);val b3=face(u,inner,.49f)
                 val c=if(i==6)band else masonry.tone(.93f+i%3*.10f)
                 b.quad(a0,a1,a2,a3,c);b.quad(b3,b2,b1,b0,c);b.quad(a0,a3,b3,b0,trim);b.quad(a1,b1,b2,a2,c);b.quad(a3,a2,b2,b3,c)
+                // Extruded moulded impost profile and brass inlay. Geometry, not painted stripes.
+                for(sign in intArrayOf(-1,1)){
+                    val v=sign.toFloat()
+                    val low=inner+.10f;val high=inner+.23f
+                    b.quad(face(t,low,v*.51f),face(t,high,v*.64f),face(u,high,v*.64f),face(u,low,v*.51f),trim)
+                    b.quad(face(t,high,v*.64f),face(t,high+.067f,v*.51f),face(u,high+.067f,v*.51f),face(u,high,v*.64f),band.tone(.65f))
+                    b.quad(face(t,outer-.055f,v*.51f),face(t,outer+.13f,v*.60f),face(u,outer+.13f,v*.60f),face(u,outer-.055f,v*.51f),masonry.tone(1.23f))
+                }
+
             }
         }
         for(i in -2..1)for(j in -2..1){
@@ -250,6 +259,20 @@ internal class ArchiveWorld(val realm:Int,val seed:Int) {
             for(h in 0..4){
                 val yy=.91f+h*.72f;val rr=1.055f-h*.043f
                 b.shaft(x,yy,z,rr,rr-.019f,.081f,if(h==0||h==4)band else trim,13,.16f)
+            }
+            // Carved vertical flutes with caps, ravaged stone cornices and recessed dark seams.
+            for(k in 0 until 12){
+                val a=k*tau/12f+.16f;val u=V(cos(a),0f,sin(a));val c=if(k%3==0)trim else masonry.tone(1.48f)
+                b.beam(V(x,.81f,z)+u*1.004f,V(x,3.96f,z)+u*.785f,.13f,.090f,c)
+            }
+            for(k in 0 until 7){
+                val yy=.73f+k*.48f;val rr=1.01f-k*.033f
+                b.shaft(x,yy,z,rr+.028f,rr+.028f,.026f,masonry.tone(.47f),20,.16f)
+            }
+            for(k in 0..3){
+                val a=k*pi*.5f+.16f
+                b.shaft(x+cos(a)*.91f,3.95f,z+sin(a)*.91f,.19f,.29f,.32f,trim,9)
+                b.shaft(x+cos(a)*.91f,4.27f,z+sin(a)*.91f,.29f,.16f,.12f,band,9)
             }
             b.shaft(x,4.02f,z,.85f,1.13f,.34f,rib,10,.16f)
             b.shaft(x,4.36f,z,1.16f,1.11f,.25f,trim,10,.16f)

@@ -48,6 +48,19 @@ internal class MeshBuilder(initial:Int=4096) {
         val j=p(-1,1,-1);val k=p(1,1,-1);val l=p(1,1,1);val m=p(-1,1,1)
         quad(a,j,k,b,c);quad(b,k,l,e,c);quad(e,l,m,f,c);quad(f,m,j,a,c);quad(j,m,l,k,c);quad(f,a,b,e,c)
     }
+    /** Rounded ashlar silhouette with non-planar corner chips and a beveled relief edge. */
+    fun ashlar(x:Float,y:Float,z:Float,w:Float,h:Float,d:Float,c:Pig,chip:Float=.045f){
+        val xx=w*.5f;val zz=d*.5f;val cut=chip.coerceIn(.008f,min(xx,zz)*.33f)
+        val corners=listOf(-xx+cut to -zz,xx-cut to -zz,xx to -zz+cut,xx to zz-cut,
+            xx-cut to zz,-xx+cut to zz,-xx to zz-cut,-xx to -zz+cut)
+        fun p(i:Int,hh:Float,inset:Float)=V(x+corners[i].first*(1f-inset),hh,z+corners[i].second*(1f-inset))
+        for(i in 0..7){val j=(i+1)%8
+            val top=y+h;val bevel=y+h*.76f
+            quad(p(i,y,0f),p(j,y,0f),p(j,bevel,0f),p(i,bevel,0f),c.tone(.83f))
+            quad(p(i,bevel,0f),p(j,bevel,0f),p(j,top,.035f),p(i,top,.035f),c.tone(.96f))
+            tri(V(x,top,z),p(j,top,.035f),p(i,top,.035f),c)
+        }
+    }
     /** Ring-stack frustum, counterclockwise orientation around Y. */
     fun shaft(x:Float,y:Float,z:Float,r0:Float,r1:Float,h:Float,c:Pig,segments:Int=12,phase:Float=0f,scaleZ:Float=1f){
         for(i in 0 until segments){

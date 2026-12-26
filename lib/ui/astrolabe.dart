@@ -61,7 +61,7 @@ class AstrolabeClock extends StatelessWidget{
   @override Widget build(BuildContext context)=>Semantics(label:study?'Study mode, unlimited time':'${remaining.ceil()} seconds remaining',
     child:ExcludeSemantics(child:SizedBox.square(dimension:size,child:CustomPaint(
       painter:_ClockPainter(study?1:(remaining/total).clamp(0.0,1.0).toDouble()),
-      child:Center(child:Text(study?'∞':'${remaining.ceil()}',style:TextStyle(color:const Color(0xffe7fbe9),fontFamily:study?'serif':'monospace',fontSize:size*.31,
+      child:Center(child:Text(study?'∞':'${remaining.ceil()}',style:TextStyle(color:const Color(0xffe7fbe9),fontFamily:study?'ArchiveSerif':'ArchiveMono',fontSize:size*.31,
         height:1,fontWeight:FontWeight.w600,shadows:const [Shadow(color:Color(0xff17372b),blurRadius:5)])))))));
 }
 class _ClockPainter extends CustomPainter{
@@ -86,7 +86,7 @@ class JadeBanner extends StatelessWidget{
     constraints:const BoxConstraints(maxWidth:320),padding:const EdgeInsets.symmetric(horizontal:13,vertical:5),
     decoration:const BoxDecoration(gradient:LinearGradient(colors:[Color(0x30172f2a),Color(0xd7193731),Color(0x30172f2a)]),
       border:Border.symmetric(horizontal:BorderSide(color:Color(0x8aab9668),width:.65))),
-    child:Text(text,textAlign:TextAlign.center,maxLines:2,style:const TextStyle(fontFamily:'monospace',fontSize:9,letterSpacing:1.45,color:Color(0xffd4e9d6),fontWeight:FontWeight.w600))));
+    child:Text(text,textAlign:TextAlign.center,maxLines:2,style:const TextStyle(fontFamily:'ArchiveMono',fontSize:9,letterSpacing:1.45,color:Color(0xffd4e9d6),fontWeight:FontWeight.w600))));
 }
 
 class InstrumentBezel extends CustomPainter{

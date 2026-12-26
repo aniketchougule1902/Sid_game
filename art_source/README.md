@@ -19,7 +19,9 @@ Append `draft` to a Blender command to produce a small framing proof. Finished a
 
 ## Playable explorer rig
 
-The mobile explorer is derived from the same folded traveler, plus a fully modeled mask, brass eye lenses, bindings and vents. Geometry is simplified for real-time mobile use. The glTF stays self-contained: Y-up, +Z forward, floor-aligned, material factors, UVs and normals. Animation uses independent rigid limb pivots with looping `Idle` and `Walk` clips rather than an external skeleton.
+Ori is a project-original unhooded explorer authored in `ori_character.py`. The 1.683 m character features a shaped face and hair, a lowered hood, a stitched rain mantle, a weathered leather jerkin, a map satchel, lace-up boots and a caged lantern. The model contains 51,918 triangles, 11 articulated mesh batches, and 17 materials. No external characters, geometry, or scans are used.
+
+`export_explorer.py` borrows the project's Blender primitive helpers, assembles Ori, and exports native-loader-compatible glTF: Y-up, +Z forward, indexed triangles, UVs, normals, original per-vertex color and material factors. Cloth and metal use the renderer's material descriptors; other surfaces retain their own authored colors. Independent limb pivots drive looping `Idle` and `Walk` clips without requiring skinned mesh support.
 
 ```sh
 blender -b -t 1 -P art_source/export_explorer.py -- assets/models/Realistic-Explorer.glb
